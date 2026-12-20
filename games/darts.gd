@@ -46,7 +46,7 @@ func step(dt):
 	status="%d / 12발"%mini(12,shots+1)
 	course="노란 칸 2배   ·   중앙 12점"
 func paint():
-	label("거리를 정하세요" if fixed else "방향을 정하세요",180,126,18,MINT)
+	label("거리를 정하세요" if fixed else "방향을 정하세요",180,126,18,ACCENT)
 	for i in 8:
 		var pts=PackedVector2Array([C])
 		for j in 13:pts.append(C+Vector2.from_angle((i+j/12.)*PI/4)*137)

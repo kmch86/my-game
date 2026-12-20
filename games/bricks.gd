@@ -25,7 +25,7 @@ func rect(i):return Rect2(18+54*(i%6),140+31*(i/6),50,26)
 func result():return [score,clock_ms()]
 func pose():
 	var v=ui.lobby.view
-	v.motion.skip(time*.5,0.,.14)
+	action.lateral(pose_time(),paddle,53.)
 	v.motion.aim("Head",-.24,0.,clampf((ball.x-paddle)*.006,-.75,.75))
 	v.pose_ready(time)
 func step(dt):

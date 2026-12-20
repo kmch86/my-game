@@ -56,15 +56,15 @@ static func draw(ui):
 	var d=ui.account.data
 	var t=tank(ui)
 	var h=frame(0,s).position
-	ui.txt("← 목록",s.menu.position.x+30,s.menu.position.y+33,14,ui.GREEN)
-	ui.txt("수집함",180,s.menu.position.y+33,22,Color.WHITE,0,true)
-	ui.txt("낚시 도감",t.position.x,t.position.y-24,17,Color.WHITE,-1,true)
+	ui.txt("← 목록",s.menu.position.x+30,s.menu.position.y+33,14,ui.ACCENT)
+	ui.txt("수집함",180,s.menu.position.y+33,22,ui.TEXT,0,true)
+	ui.txt("낚시 도감",t.position.x,t.position.y-24,17,ui.TEXT,-1,true)
 	ui.txt("수조를 누르면 낚시로",t.end.x,t.position.y-24,12,ui.MUTED,1)
-	ui.draw_rect(t,Color("19384e"))
-	ui.box(t.position.x,t.position.y,328,3,ui.COLORS[3])
+	ui.draw_rect(t,Color("303133"))
+	ui.box(t.position.x,t.position.y,328,3,ui.ACCENT)
 	for j in 3:
 		var owned=d.fish&(1<<j)
-		var c=ui.COLORS[[2,3,1][j]] if owned else ui.SOFT
+		var c=ui.COLORS[[2,3,1][j]] if owned else Color("63524b")
 		var p=Vector2(t.position.x+54+110*j,t.get_center().y-10)
 		var r=13+j*3
 		ui.draw_circle(p,r,c)
@@ -74,7 +74,7 @@ static func draw(ui):
 			ui.draw_circle(p+Vector2(-22,-18),3,ui.MUTED)
 			ui.draw_circle(p+Vector2(-28,-28),2,ui.MUTED)
 		ui.txt(FISH[j] if owned else "미발견",p.x,p.y+48,14,c if owned else ui.MUTED)
-	ui.txt("퍼즐 액자",h.x,h.y-23,17,Color.WHITE,-1,true)
+	ui.txt("퍼즐 액자",h.x,h.y-23,17,ui.TEXT,-1,true)
 	ui.txt("완성한 그림이 전시돼요",h.x+328,h.y-23,12,ui.MUTED,1)
 	for i in 4:
 		var rect=frame(i,s)
@@ -83,5 +83,5 @@ static func draw(ui):
 		var open=d.gallery&(1<<i)
 		portrait(ui,i,p-Vector2(0,10),open)
 		var caption=TITLES[i] if open else "슬라이딩 퍼즐" if not i else "노노그램 %d×%d"%[5*i,5*i]
-		ui.txt(caption,p.x,p.y+51,13,ui.GREEN if open else ui.MUTED)
+		ui.txt(caption,p.x,p.y+51,13,ui.ACCENT if open else ui.MUTED)
 	ui.button(s.home_button(),"목록으로")

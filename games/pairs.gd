@@ -33,10 +33,10 @@ func step(_dt):
 	if time>=62:finish("시간 종료")
 func paint():
 	countdown(60,maxf(0,time-2))
-	label("위치를 기억하세요" if time<2 else "같은 그림을 찾으세요",180,127,17,MINT)
+	label("위치를 기억하세요" if time<2 else "같은 그림을 찾으세요",180,127,17,ACCENT)
 	for i in 16:
 		var opened=time<2 or done.has(i) or i in shown
-		tile(i,Color("21584e") if i in done else LIT if opened else TILE)
+		tile(i,Palette.SELECTED if i in done else LIT if opened else TILE)
 		if opened:Icons.paint(ui.lobby,at(i),cards[i],1.63)
 		else:
 			ring(at(i),16,LIT)

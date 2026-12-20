@@ -133,7 +133,7 @@ func release(l,id,p):
 
 func tile(l,id,pos,active):
 	var r=Rect2(pos,Vector2(48,48))
-	l.panel(r,Color("285055") if active else Color("30435a"))
+	l.panel(r,l.wardrobe.SELECTED if active else l.wardrobe.CELL)
 	l.ui.draw_texture_rect_region(tiles,r,Rect2((id%16)*96,floori(id/16.)*96,96,96))
 	if active:
 		l.ui.draw_rect(r.grow(-1),l.TINT,false,2.)

@@ -65,8 +65,11 @@ func pose():
 	var v=ui.lobby.view
 	var t=clampf((time-flight)/AIR,0,1) if phase=="air" else 0.
 	var h=4*t*(1-t)*77
-	v.motion.run(distance/104.,h,660*(2*t-1) if phase=="air" else 0.,1)
-	v.pose_ready(time,h*.004,speed*.008)
+	match phase:
+		"run":action.sprint(distance/104.)
+		"air":action.leap(distance/104.,time-flight,t,true)
+		"rest":action.settle(distance/104.,time-(next-1.2),landed>=0)
+	v.pose_ready(time,h*.004,speed*.008 if phase!="rest" else 0.)
 func paint():
 	txt("   ".join(tries),180,112,15,SUN)
 	var ready=distance>=-87 and phase=="run"

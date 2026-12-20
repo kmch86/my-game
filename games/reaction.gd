@@ -44,5 +44,5 @@ func paint():
 		if stamp<0:stamp=Time.get_ticks_msec()
 	else:
 		disk(Vector2(180,321),73,TILE)
-		ring(Vector2(180,321),73,BLUE,4)
+		ring(Vector2(180,321),73,ACCENT,4)
 		txt("기다리세요",180,465,18,FAINT)

@@ -1,13 +1,15 @@
 extends "game.gd"
-const INK=Color("101824")
-const TILE=Color("203247")
-const LIT=Color("334b65")
-const FAINT=Color("afc2d5")
-const MINT=Color("60e3ba")
-const CORAL=Color("ff7781")
-const SUN=Color("ffd069")
+const Palette=preload("res://ui_palette.gd")
+const INK=Palette.BACKGROUND
+const TILE=Palette.TILE
+const LIT=Palette.RAISED
+const FAINT=Palette.MUTED
+const MINT=Palette.SAFE
+const ACCENT=Palette.ACCENT
+const CORAL=Palette.DANGER
+const SUN=Palette.GOLD
 const BLUE=Color("71acff")
-const PAPER=Color("f5f8ff")
+const PAPER=Palette.TEXT
 const PURPLE=Color("bb9afa")
 var tie=0
 var note=""
@@ -48,13 +50,13 @@ func notice(y=540):
 	if time<until:txt(feedback,180,y,17,SUN)
 func label(s,x,y,f=16,c=PAPER):
 	ui.txt(s,x,y,f,c,0,true)
-func bar(x,y,w,h,t,c=MINT):
+func bar(x,y,w,h,t,c=ACCENT):
 	box(x,y,w,h,LIT)
 	box(x,y,w*clampf(t,0.,1.),h,c)
 func countdown(limit,elapsed):
 	var left=maxf(0.,limit-elapsed)
 	status="%.1f초 남음"%left
-	bar(16,92,328,4,left/limit,CORAL if left<=5 else MINT)
+	bar(16,92,328,4,left/limit,CORAL if left<=5 else ACCENT)
 func ring(p,r,c,w=2):
 	ui.draw_arc(p,r,0,TAU,56,c,w,true)
 func shuffled(n):
@@ -85,7 +87,7 @@ func mark(i,s,f=18,c=PAPER):
 func keycap(rect,s,selected=false):
 	ui.button(rect,s,selected)
 func head(p,r):
-	disk(p,r+1,MINT)
+	disk(p,r+1,ACCENT)
 	disk(p,r,TILE)
 	ui.draw_texture_rect(ui.portrait.get_texture(),Rect2(p-Vector2.ONE*r,Vector2.ONE*2*r),false)
 func star(p,r,c=SUN):

@@ -51,4 +51,4 @@ func paint():
 		disk(p+Vector2(0,6),5,INK)
 		if friend:disk(p+Vector2(0,-25),5,SUN)
 		ui.draw_arc(p,38,-PI*.5,-PI*.5+TAU*minf(1,targets[i][0]-time),32,MINT,2)
-	txt("수염을 찾아요",180,527,16,MINT)
+	txt("수염을 찾아요",180,527,16,ACCENT)

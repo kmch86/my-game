@@ -37,7 +37,8 @@ var scheduled_stage=-1
 var pattern=[]
 var beat=0
 var last_pattern=-1
-var lead=1
+var jump_start=-1.
+var landed_at=-1000.
 var stride_origin=0.0
 
 func setup():
@@ -48,7 +49,7 @@ func setup():
 
 func down(_p):
 	if grounded:
-		lead=1 if cos(TAU*(cycle()+.15))>=0 else -1
+		jump_start=time
 		vy=-600
 		grounded=false
 		face.react(face.TENSE,.26)
@@ -127,13 +128,18 @@ func step(dt):
 		if obj.kind==PIT:
 			if x<X and X<x+obj.width:gap=true
 		elif body.intersects(Rect2(x,FLOOR_Y-obj.height,obj.width,obj.height)):
+			action.hit(time,-1)
 			finish("울타리는 길게 눌러 보세요" if obj.kind==FENCE else "장애물에 닿았어요")
 			return
 		elif obj.kind==TUNNEL and body.intersects(Rect2(x-14,FLOOR_Y-190,72,61)):
+			action.hit(time,1)
 			finish("통로에서는 짧게 눌러 보세요")
 			return
 	if not gap and old<=FLOOR_Y and foot>=FLOOR_Y and vy>=0:
-		if not grounded:stride_origin=distance-(0.0 if lead==1 else STRIDE_PX*.5)
+		if not grounded:
+			landed_at=distance
+			jump_start=-1.
+			stride_origin=distance-STRIDE_PX*.5
 		foot=FLOOR_Y
 		vy=0
 		grounded=true
@@ -164,14 +170,21 @@ func cycle():
 
 func pose():
 	var view=ui.lobby.view
-	var phase=cycle()
-	# While descending, ease into heel strike on the leg that led the jump.
-	if not grounded and vy>=0:
-		phase=(0.0 if lead==1 else .5)-clampf((FLOOR_Y-foot)/110.,0.,1.)*.20
-	view.motion.run(phase,FLOOR_Y-foot,vy,lead)
+	var now=pose_time()
+	if grounded:
+		action.sprint(cycle(),(distance-landed_at)*2./STRIDE_PX)
+	elif jump_start<0.:
+		action.clip(&"Run_Fall",clampf(.1+(foot-FLOOR_Y)/90.,0.,1.))
+	else:
+		# Releasing early caps upward velocity. Estimate time to contact
+		# from the same acceleration used by the game, including short hops.
+		var t=time-jump_start
+		var left=(sqrt(maxf(0.,vy*vy+3200.*(FLOOR_Y-foot)))-vy)/1600.
+		action.leap(cycle(),t,clampf(t/maxf(t+left,.001),0.,1.))
+	action.recoil(now)
 	# The jump is drawn by moving the whole viewport. Scale its exaggerated
 	# arcade height down for the hair simulation and include running airflow.
-	view.pose_ready(time,(FLOOR_Y-foot)*.0046,4.8*pow(speed/START_SPEED,2.))
+	view.pose_ready(now,(FLOOR_Y-foot)*.0046,4.8*pow(speed/START_SPEED,2.))
 
 func paint():
 	box(0,FLOOR_Y,360,120,ui.PANEL)
@@ -202,10 +215,10 @@ func paint():
 		ui.draw_line(Vector2(X-spread,FLOOR_Y-1),Vector2(X+spread,FLOOR_Y-1),ui.SOFT,2)
 	ui.draw_texture_rect(view.get_texture(),view.screen_rect(Vector2(X,foot),92),false)
 	ui.txt("%d구간   %s"%[stage+1,NAMES[stage]],18,121,16,Color.WHITE,-1,true)
-	ui.txt("%d px/s"%speed,342,121,15,ui.GREEN,1)
+	ui.txt("%d px/s"%speed,342,121,15,ui.ACCENT,1)
 	var ratio=1.0
 	if stage+1<STAGES.size():
 		ratio=inverse_lerp(STAGES[stage],STAGES[stage+1],time)
 	box(18,146,324,4,ui.SOFT)
-	box(18,146,324*ratio,4,ui.GREEN)
+	box(18,146,324*ratio,4,ui.ACCENT)
 	if time>=WARMUP and time<6.3:txt("짧게 눌러 첫 상자를 넘으세요",180,207,15,ui.GOLD)

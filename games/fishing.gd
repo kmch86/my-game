@@ -53,7 +53,7 @@ func step(dt):
 	elif time>bite+.7:cast()
 	course="초록 구간 누적 %.1f / 3초"%stable if hooked else "입질을 기다리세요"
 func paint():
-	box(0,266,360,310,Color("153b54"))
+	box(0,266,360,310,Color("293439"))
 	for j in 12:
 		var x=fposmod(j*73+time*13,400)-40
 		box(x,272+j*21,28,2,LIT)

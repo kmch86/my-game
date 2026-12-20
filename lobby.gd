@@ -5,13 +5,14 @@ const TITLES=["골목 오락실","캐릭터 꾸미기","장비","스킬","업적
 const TABS=["홈","꾸미기","장비","스킬","업적"]
 const NAV=Rect2(0,592,360,48)
 var tab_width=NAV.size.x/TABS.size()
-const TINT=Color("60e3ba")
-const INK=Color("101824")
-const SURFACE=Color("1c2b3c")
-const DIM=Color("9bb0c8")
-const LIGHT=Color("eff7ff")
-const EDGE=Color("354962")
-const GOLD=Color("ffd069")
+const Palette=preload("res://ui_palette.gd")
+const TINT=Palette.ACCENT
+const INK=Palette.BACKGROUND
+const SURFACE=Palette.PANEL
+const DIM=Palette.MUTED
+const LIGHT=Palette.TEXT
+const EDGE=Palette.BORDER
+const GOLD=Palette.GOLD
 const ICON_SCALE=.90
 var ui
 var game
@@ -43,7 +44,8 @@ func setup(root,profile):
 	halo.fill_from=Vector2(.5,.5)
 	halo.fill_to=Vector2(1,.5)
 	halo.gradient=Gradient.new()
-	halo.gradient.colors=PackedColorArray([Color("204357"),INK])
+	halo.gradient.offsets=PackedFloat32Array([0.,.55,1.])
+	halo.gradient.colors=PackedColorArray([Color("984322"),Color("51271b"),Color(INK,0.)])
 	view=Preview.new()
 	ui.add_child(view)
 	view.setup()
@@ -412,7 +414,7 @@ func side_navigation():
 		var y=r.get_center().y
 		var selected=motion.active_colors[i]
 		var c=DIM.lerp(TINT,selected)
-		panel(r,SURFACE.lerp(Color("204543"),selected))
+		panel(r,SURFACE.lerp(Palette.SELECTED,selected))
 		if selected>0:ui.box(left,y-28,3,56,Color(TINT,selected))
 		icon(i,left+32,y,c,1.1)
 		label(TABS[i],left+61,y,17,c,-1,true)
@@ -434,7 +436,7 @@ func nav():
 	var top=area.position.y
 	var start=area.position.x
 	tab_width=area.size.x/TABS.size()
-	panel(area,Color("162332"))
+	panel(area,Palette.GUTTER)
 	ui.box(start,top,area.size.x,1,EDGE)
 	panel(Rect2(start+(motion.indicator+.5)*tab_width-14,top,28,2),TINT)
 	for i in TABS.size():
@@ -454,11 +456,11 @@ func stage():
 		var r=frame.size.y*minf(.40,.30*inspection.zoom)
 		var cx=frame.get_center().x
 		ui.draw_set_transform(Vector2(clampf(p.x,cx-35,cx+35),p.y),0,Vector2(1,.18))
-		disc(Vector2(0,24),r,Color(Color("1b3646"),motion.opacity))
-		disc(Vector2.ZERO,r,Color(Color("224654"),motion.opacity))
+		disc(Vector2(0,24),r,Color(Color("4a261e"),motion.opacity))
+		disc(Vector2.ZERO,r,Color(Color("70371f"),motion.opacity))
 		ring(Vector2.ZERO,r,Color(TINT,motion.opacity),1.6)
-		ring(Vector2.ZERO,r*.84,Color(Color("36717a"),motion.opacity),1.7)
-		disc(Vector2.ZERO,r*.4,Color(Color("102535"),motion.opacity))
+		ring(Vector2.ZERO,r*.84,Color(Color("c46129"),motion.opacity),1.7)
+		disc(Vector2.ZERO,r*.4,Color(Color("321c18"),motion.opacity))
 		ui.draw_set_transform(Vector2.ZERO)
 	ui.draw_texture_rect(view.get_texture(),frame,false,Color(1,1,1,motion.opacity))
 
@@ -469,7 +471,7 @@ func zoom_bar(y,alpha):
 	for side in [-1,1]:
 		var x=83+side*48
 		var enabled=enlarged if side<0 else scale<inspection.MAX_ZOOM
-		var col=TINT if enabled else Color("667b8e")
+		var col=TINT if enabled else Palette.DISABLED
 		col.a=alpha
 		var arm=6*ICON_SCALE
 		line([Vector2(x-arm,y),Vector2(x+arm,y)],col,2)
@@ -566,7 +568,7 @@ func build_picker():
 		var x=23+i*53
 		var active=i==account.shape()
 		var r=Rect2(x,459,49,80)
-		panel(r,Color("1c4147") if active else INK,TINT if active else EDGE)
+		panel(r,Palette.SELECTED if active else INK,TINT if active else EDGE)
 		ui.draw_texture_rect_region(atlas,Rect2(x+2,462,45,57),Rect2(i*128,0,128,164))
 		label(account.SHAPES[i],x+24,527,13,TINT if active else LIGHT,0,true)
 		hit(r,"build",i)

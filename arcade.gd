@@ -86,13 +86,16 @@ const GUIDE = [
 	["흰 공에서 뒤로 당겼다가 놓으세요.","10타 안에 1번부터 차례대로 넣으세요.","흰 공이 빠지면 해당 타는 취소돼요."]]
 const MODES = {24:["4 × 4","6 × 6"],25:["5 × 5","10 × 10","15 × 15"],26:["기본 · 9 × 9","도전 · 13 × 13"],27:["5 × 5","분기 · 6 × 6"],4:["1회","2회","3회","5회","7회","10회","15회","20회","25회"],5:["기본 · 4→5종","도전 · 5→6종"]}
 const DisplayUI=preload("res://arcade_display.gd")
-const BG=Color("101824")
-const PANEL=Color("1c2b3c")
-const SOFT=Color("2b3e52")
-const MUTED=Color("afc2d5")
-const GREEN=Color("60e3ba")
-const RED=Color("ff7781")
-const GOLD=Color("ffd069")
+const Palette=preload("res://ui_palette.gd")
+const BG=Palette.BACKGROUND
+const PANEL=Palette.PANEL
+const SOFT=Palette.BUTTON
+const MUTED=Palette.MUTED
+const GREEN=Palette.SAFE
+const ACCENT=Palette.ACCENT
+const TEXT=Palette.TEXT
+const RED=Palette.DANGER
+const GOLD=Palette.GOLD
 const COLORS=[RED,GOLD,GREEN,Color("71acff"),Color("c594ff"),Color("f7f8ff")]
 var font
 var bold
@@ -101,11 +104,16 @@ var web_screen=""
 var layout=preload("res://screen_layout.gd").new()
 var previous_mode=Window.MODE_WINDOWED
 var safe_timer=0.
+var show_impact=false
+var impact_age=0.
 var state="lobby":
 	set(value):
-		var change_field=(value=="play")!=(state=="play")
+		var was_playing=state=="play" or show_impact
+		if value!="over":
+			show_impact=false
+			impact_age=0.
 		state=value
-		if change_field and layout.wide and is_node_ready():
+		if was_playing!=(state=="play" or show_impact) and layout.wide and is_node_ready():
 			place_canvas(layout.canvas,layout.area)
 var lobby=preload("res://lobby.gd").new()
 var portrait
@@ -198,7 +206,7 @@ func update_display():
 	place_canvas(view,safe)
 
 func place_canvas(view,safe):
-	layout.configure(view,safe,state=="play")
+	layout.configure(view,safe,state=="play" or show_impact)
 	position=layout.offset
 	scale=Vector2.ONE*layout.scale
 	if state=="lobby":lobby.resize()
@@ -310,6 +318,7 @@ func start():
 	game.init(self,modes[id])
 	if id in ACTOR_GAMES:
 		lobby.view.begin_play(account,id not in [0,38])
+		game.action=preload("res://models/actions.gd").new(lobby.view.motion,account.data.sex)
 		game.pose()
 	active=-1
 	contacts.clear()
@@ -327,6 +336,7 @@ func finish(why,values,valid):
 	account.finish(id,last,best)
 	lobby.mood.result(id,game,valid,best and not previous.is_empty())
 	if best and previous.is_empty() and game.score>0:lobby.mood.rest=lobby.mood.CONTENT
+	show_impact=game.action!=null and game.time-game.action.hit_at<.06
 	state="over"
 	wait=0.35
 	active=-1
@@ -401,6 +411,12 @@ func _process(dt):
 			safe_timer=.4
 			update_display()
 	wait=maxf(0,wait-dt)
+	if show_impact:
+		impact_age+=minf(dt,.1)
+		if wait<=.035:
+			show_impact=false
+			impact_age=0.
+			place_canvas(layout.canvas,layout.area)
 	if state=="lobby":lobby.tick(dt)
 	if state=="play":
 		var left=minf(dt,0.2)
@@ -416,7 +432,9 @@ func _process(dt):
 			portrait.age=fmod(game.time,8.)
 			portrait.animate(0.,dt)
 			if id in ACTOR_GAMES:game.pose()
-		else:portrait.animate(minf(dt,.1))
+		else:
+			portrait.animate(minf(dt,.1))
+			if show_impact:game.pose()
 		portrait.center_portrait()
 	queue_redraw()
 
@@ -587,15 +605,15 @@ func click(p):
 	elif state=="paused" and Rect2(24,390,312,52).has_point(p):start()
 
 func box(x,y,w,h,c):draw_rect(Rect2(x,y,w,h),c)
-func txt(s,x,y,size=15,c=Color.WHITE,align=0,strong=false,canvas=self):
+func txt(s,x,y,size=15,c=TEXT,align=0,strong=false,canvas=self):
 	var f=bold if strong else font
 	var st=str(s)
 	var w=f.get_string_size(st,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 	canvas.draw_string(f,Vector2(round(x-w*(align+1)/2.0),round(y+(f.get_ascent(size)-f.get_descent(size))/2)),st,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
 func button(rect,label,accent=false):
-	draw_rect(rect,GREEN if accent else SOFT)
+	draw_rect(rect,ACCENT if accent else SOFT)
 	var p=rect.get_center()
-	txt(label,p.x,p.y,15,BG if accent else Color.WHITE,0,true)
+	txt(label,p.x,p.y,15,BG if accent else TEXT,0,true)
 func symbol(p,i,r):
 	var c=COLORS[i]
 	if i==0:draw_circle(p,r,c)
@@ -631,7 +649,7 @@ func _draw():
 	if state=="menu":
 		DisplayUI.menu(self)
 		return
-	if state=="play":
+	if state=="play" or show_impact:
 		game.paint()
 		for f in fx:draw_circle(f[0],2.3,f[2])
 		var points=game.points() if id>=10 else str(game.score)+" 점"
@@ -646,16 +664,16 @@ func _draw():
 		box(-inset,576,360+2*inset,64+layout.pad,PANEL)
 		draw_set_transform(Vector2(0,layout.hud_offset()))
 		draw_texture_rect(portrait.get_texture(),Rect2(4,6,72,72),false)
-		txt(NAMES[id],83,23,16,Color.WHITE,-1,true)
+		txt(NAMES[id],83,23,16,TEXT,-1,true)
 		if game.lives>0:
 			for i in 3:draw_circle(Vector2(240+i*17,24),6,RED if i<game.lives else SOFT)
 		box(310,5,44,38,SOFT)
-		for x in [326,335]:box(x,17,4,15,Color.WHITE)
+		for x in [326,335]:box(x,17,4,15,TEXT)
 		var available=345-83-10-bold.get_string_size(points,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
 		var status_size=13
 		while status_size>10 and font.get_string_size(game.status,HORIZONTAL_ALIGNMENT_LEFT,-1,status_size).x>available:status_size-=1
-		txt(points,83,61,19,GREEN,-1,true)
-		txt(game.status,345,61,status_size,Color.WHITE,1)
+		txt(points,83,61,19,ACCENT,-1,true)
+		txt(game.status,345,61,status_size,TEXT,1)
 		draw_set_transform(Vector2.ZERO)
 		if layout.pad>=42:
 			var y=84+layout.hud_offset()*.5
@@ -664,7 +682,7 @@ func _draw():
 			txt(measure(id,record(id)),344,y,14,GOLD,1,true)
 		var gap=layout.pad*.5
 		if game.course:
-			DisplayUI.fit(self,game.course,180,594+gap*.84,336,15 if gap>12 else 14,GREEN,true)
+			DisplayUI.fit(self,game.course,180,594+gap*.84,336,15 if gap>12 else 14,ACCENT,true)
 			DisplayUI.fit(self,game.hint,180,620+gap*1.16,336,14 if gap>12 else 13,MUTED)
 		else:DisplayUI.fit(self,game.hint,180,606+gap,336,15 if gap>12 else 14,MUTED)
 		return
@@ -674,16 +692,16 @@ func _draw():
 		var title_width=bold.get_string_size(NAMES[id],HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
 		var left=roundf((360.-title_width-107.)*.5)
 		if portrait:draw_texture_rect(portrait.get_texture(),Rect2(left,25,92,92),false)
-		txt("%02d   /   40"%(id+1),left+107,53,14,GREEN,-1)
-		txt(NAMES[id],left+107,88,24,Color.WHITE,-1,true)
-		txt("로비로",180,601,15,GREEN,0,true)
+		txt("%02d   /   40"%(id+1),left+107,53,14,ACCENT,-1)
+		txt(NAMES[id],left+107,88,24,TEXT,-1,true)
+		txt("로비로",180,601,15,ACCENT,0,true)
 		if account.pending()>0:draw_circle(Vector2(212,597),4,RED)
 		if state=="over":
 			txt(reason,180,162,19,GOLD)
-			txt(measure(id,last,true) if last else ("패배" if id==9 else "기록 제외"),180,210,17 if id>=10 else 21,Color.WHITE,0,true)
+			txt(measure(id,last,true) if last else ("패배" if id==9 else "기록 제외"),180,210,17 if id>=10 else 21,TEXT,0,true)
 			txt(game.detail(),180,251,14,MUTED)
 			txt(account.reward,180,281,15,GOLD,0,true)
-			txt("개인 최고 기록 경신!" if best else "개인 최고 기록",180,319,16,GREEN)
+			txt("개인 최고 기록 경신!" if best else "개인 최고 기록",180,319,16,ACCENT)
 			txt(measure(id,record(id),true),180,353,16)
 			if previous and last and id>=10:
 				txt("이전 최고   "+measure(id,previous),180,401,13,MUTED)
@@ -695,7 +713,7 @@ func _draw():
 			txt("일시 정지" if state=="paused" else "게임 방법",180,147 if select_cube else 165,17,GOLD)
 			for j in 3:txt(GUIDE[id][j],180,179+j*26 if select_cube else 217+j*34,13 if id>=10 else 14)
 			if state=="ready":
-				if select_cube:txt("섞기 횟수 선택    ·    %d / 9단계"%(modes[4]+1),180,263,14,GREEN)
+				if select_cube:txt("섞기 횟수 선택    ·    %d / 9단계"%(modes[4]+1),180,263,14,ACCENT)
 				if MODES.has(id):
 					for i in MODES[id].size():button(option(i),MODES[id][i],modes[id]==i)
 				txt("최고    "+measure(id,record(id),true),180,425 if select_cube else 414,14,MUTED)

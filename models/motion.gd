@@ -1,14 +1,5 @@
 extends RefCounted
 
-# Angles in radians, relative to each rig's rest pose. Phase zero is heel strike.
-# Thigh, lower leg and foot pitch are in skeleton space, before turning to face right.
-const STRIDE=[
-	Vector3(-.56,-.29,-.11), Vector3(-.34,.13,.0),
-	Vector3(-.09,.36,.04), Vector3(.24,.49,.36),
-	Vector3(.49,.84,.73), Vector3(.50,1.41,1.05),
-	Vector3(.19,1.78,1.23), Vector3(-.27,1.69,1.07),
-	Vector3(-.72,1.28,.79), Vector3(-.99,.71,.48),
-	Vector3(-.95,.15,.22), Vector3(-.8,-.24,-.06)]
 var rig:Skeleton3D
 var bones={}
 var rest=[]
@@ -74,26 +65,6 @@ func arms(side,upper,lower,spread,wrist):
 	aim("Hand"+suffix,lower,side*wrist)
 	aim("Fingers.01"+suffix,lower,side*(wrist-.85))
 	aim("Fingers.02"+suffix,lower,side*(wrist-1.75))
-
-func stride(t):
-	var f=fposmod(t,1.0)*STRIDE.size()
-	var i=int(f)
-	var n=STRIDE.size()
-	return STRIDE[i].cubic_interpolate(STRIDE[(i+1)%n],STRIDE[(i+n-1)%n],STRIDE[(i+2)%n],f-i)
-
-func run(cycle,altitude,vy,lead):
-	var lift=smoothstep(0.,40.,altitude)
-	var fall=clampf(vy/600.,-1.,1.)
-	var swing=lerpf(cos(TAU*(cycle+.076)),float(lead),lift)
-	aim("Spine.01",.14+.055*lift)
-	aim("Chest",.16+.05*lift,0,.16*swing)
-	aim("Neck",.041,0,.045*swing)
-	aim("Head",.014+.065*lift*fall,0,-.08)
-	for side in [1,-1]:
-		var air=Vector3(-1.12+.23*fall,.25-.48*fall,.22-.25*fall) if side==lead else Vector3(.34-.24*fall,1.16-.32*fall,.93-.25*fall)
-		legs(side,stride(cycle+(.5 if side<0 else 0.)).lerp(air,lift),stance*.90)
-		var arm=side*swing
-		arms(side,.2+.76*arm,-1.15+.77*arm,-.20,-.25)
 
 func skip(t,lift,windup):
 	var orbit=cos(TAU*t)

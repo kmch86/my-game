@@ -7,6 +7,7 @@ var velocity=535.
 var pads=[[180.,0.,0.,0]]
 var last_x=180.
 var count=0
+var contact=0.
 func setup():
 	hint="좌우로 끌어 발판 위에 착지하세요"
 	generate()
@@ -25,9 +26,9 @@ func key(k):
 func result():return [int(peak),tie]
 func pose():
 	var v=ui.lobby.view
-	var lift=1.-minf(1.,absf(velocity)/535.)
-	v.motion.skip(time,lift,0.)
-	v.pose_ready(time,height*.003)
+	var now=pose_time()
+	action.vertical(now,velocity,clampf((target-x)/46.,-1.,1.),now-contact)
+	v.pose_ready(now,height*.003)
 func step(dt):
 	x=move_toward(x,target,355*dt)
 	var old=height
@@ -37,6 +38,7 @@ func step(dt):
 		for a in pads:
 			if old>=a[1] and height<=a[1] and absf(x-px(a))<=42:
 				height=a[1]
+				contact=time
 				velocity=535.
 				tie+=1
 				sound(590)

@@ -60,7 +60,7 @@ func step(_dt):
 	status="누수 %d곳"%leaks.size()
 	course="연습 모드" if time>60 else "남은 시간 %.1f초"%(60-time)
 func paint():
-	label("입구에서 출구까지",180,121,17,MINT)
+	label("입구에서 출구까지",180,121,17,ACCENT)
 	for i in pipes.size():
 		tile(i,TILE,1)
 		var p=at(i)

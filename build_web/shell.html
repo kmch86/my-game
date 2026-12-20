@@ -3,45 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b131e">
+<meta name="theme-color" content="#170f10">
 <title>골목 오락실 · 미니게임 40종</title>
 <link rel="icon" href="data:image/svg+xml;base64,@@ICON@@">
 <style>
-:root{color-scheme:dark;--mint:#60e3ba;--muted:#a6bdd3;--bg:#0b131e;--ink:#101824;--edge:#273749;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+:root{color-scheme:dark;--accent:#ffa34f;--muted:#dabdab;--bg:#170f10;--ink:#211617;--edge:#513228;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{background:var(--bg);margin:0;overflow:hidden;width:100%;height:100%;overscroll-behavior:none}
-body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);color:#eff7ff}
-header{height:52px;flex:none;display:flex;align-items:center;border-bottom:1px solid var(--edge);background:#101b29}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);color:#fff3df}
+header{height:52px;flex:none;display:flex;align-items:center;border-bottom:1px solid var(--edge);background:#291c1c}
 nav{margin:auto;width:min(100%,1300px);display:flex;align-items:center;gap:8px;padding:0 16px}
 .brand{display:flex;align-items:center;gap:9px;margin-right:auto;font-size:17px;letter-spacing:-.5px;white-space:nowrap}
 .brand svg{width:31px;height:31px}
 button,a{font:inherit;color:inherit}
 button{border:1px solid transparent;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-size:13px;min-height:37px;min-width:38px;padding:0 11px;touch-action:manipulation}
 button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
-button:hover,button:focus-visible{color:var(--mint);background:#1d3041}
-button:focus-visible,a:focus-visible{outline:2px solid var(--mint)}
+button:hover,button:focus-visible{color:var(--accent);background:#50342d}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent)}
 button[hidden],[hidden]{display:none!important}
-#full{border-color:#3a5369}
+#full{border-color:#795544}
 main{flex:1;display:flex;position:relative;min-height:0;align-items:center;justify-content:center;overflow:hidden}
 canvas{display:block;outline:none;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;width:100%;height:100%;max-width:210vh}
-#cover{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#183245 0%,#101d2c 41%,#0b131e 84%);text-align:center;overflow:auto}
-#cover::before{content:"";position:absolute;inset:0;background:radial-gradient(#8edac210 1.2px,transparent 1.3px);background-size:17px 17px;pointer-events:none}
+#cover{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#69301c 0%,#321d18 41%,#170f10 84%);text-align:center;overflow:auto}
+#cover::before{content:"";position:absolute;inset:0;background:radial-gradient(#ffbd8012 1.2px,transparent 1.3px);background-size:17px 17px;pointer-events:none}
 .splash{width:min(76vw,310px);position:relative;margin:15px 0}
 .badge{display:block;line-height:0}
-.badge svg{width:min(114px,24vh);height:min(114px,24vh);filter:drop-shadow(0 8px 0 #07121e)}
-h1{font-size:clamp(27px,4.6vh,41px);line-height:1.2;letter-spacing:-1.6px;margin:11px 0;color:white}
-#track{height:8px;background:#294154;margin-top:32px}
-#fill{display:block;height:100%;width:2%;background:var(--mint);transition:width .2s linear}
+.badge svg{width:min(114px,24vh);height:min(114px,24vh);filter:drop-shadow(0 8px 0 #150c0a)}
+h1{font-size:clamp(27px,4.6vh,41px);line-height:1.2;letter-spacing:-1.6px;margin:11px 0;color:#fff3df}
+#track{height:8px;background:#56392f;margin-top:32px}
+#fill{display:block;height:100%;width:2%;background:var(--accent);transition:width .2s linear}
 #info{display:flex;justify-content:space-between;font-size:13px;margin-top:12px;color:var(--muted);gap:12px}
-#pct{color:var(--mint);font-variant-numeric:tabular-nums}
-#retry,#close{display:flex;background:var(--mint);color:var(--bg);font-weight:bold;margin:20px auto 0;width:100%;height:42px}
-dialog{width:min(400px,93vw);max-height:90dvh;overflow-y:auto;border:1px solid #3c5368;padding:24px;background:#142335;color:inherit}
-dialog::backdrop{background:#030a13cf}
+#pct{color:var(--accent);font-variant-numeric:tabular-nums}
+#retry,#close{display:flex;background:var(--accent);color:var(--bg);font-weight:bold;margin:20px auto 0;width:100%;height:42px}
+dialog{width:min(400px,93vw);max-height:90dvh;overflow-y:auto;border:1px solid #795544;padding:24px;background:#362525;color:inherit}
+dialog::backdrop{background:#0d0809d4}
 dialog h2{font-size:20px;margin:0 0 15px}
-dialog p,li{font-size:14px;color:#c2d4e5;line-height:1.6}
+dialog p,li{font-size:14px;color:#ebd4c0;line-height:1.6}
 ul{padding-left:19px}
 li{margin-bottom:7px}
-li::marker,a{color:var(--mint)}
+li::marker,a{color:var(--accent)}
 dialog small{font-size:12px;color:var(--muted)}
 @media(max-width:600px){nav{padding:0 9px;gap:4px}header{height:44px}button{padding:0 8px}.brand{font-size:15px;gap:5px}.brand svg{width:26px;height:26px}#full{border-color:transparent}nav span{display:none}}
 @media(max-height:510px){header{display:none}#track{margin-top:15px}}

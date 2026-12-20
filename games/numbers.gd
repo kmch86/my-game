@@ -30,7 +30,7 @@ func step(_dt):
 	if time>=90:finish("시간 종료",false)
 func paint():
 	countdown(90,time)
-	label("찾을 숫자   %d"%target,180,129,24,MINT)
+	label("찾을 숫자   %d"%target,180,129,24,ACCENT)
 	for i in 16:
 		var used=nums[i]+1<target
 		tile(i,INK if used else TILE)

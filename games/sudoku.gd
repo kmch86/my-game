@@ -46,7 +46,7 @@ func step(_dt):
 	if time<until:status=feedback
 func paint():
 	for i in grid.size():
-		tile(i,Color("376780") if selected==i else TILE if DATA[level][1][i] else LIT,1)
+		tile(i,Palette.HIGHLIGHT if selected==i else TILE if DATA[level][1][i] else LIT,1)
 		if grid[i]:mark(i,str(grid[i]),23,PAPER if DATA[level][1][i] else MINT)
 		else:
 			for j in grid_n:

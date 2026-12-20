@@ -12,12 +12,13 @@ const SLOT_TURN=[-.24,-.09,2.6,.10,.16,.62,.35,.18,.06,.02,.08]
 const RANKS=["f2f4ff","347be5","a570dc","a46946","0b0c10"]
 const PER_PAGE=6
 const STRIP=Rect2(12,433,336,55)
-const SELECTED=Color("1c4147")
-const CELL=Color("30435a")
-const CELL_EDGE=Color("445b73")
-const TEAL=Color("60e3ba")
-const GOLD=Color("ffd069")
-const MUTED=Color("a4b9ce")
+const Palette=preload("res://ui_palette.gd")
+const SELECTED=Palette.SELECTED
+const CELL=Palette.CELL
+const CELL_EDGE=Palette.CELL_EDGE
+const ACCENT=Palette.ACCENT
+const GOLD=Palette.GOLD
+const MUTED=Palette.MUTED
 var group=1
 var catalog=false
 var catalog_group=-1
@@ -276,19 +277,19 @@ func draw_slots(l,slot):
 		var has=shown[s]>=0
 		var trying=has and shown[s]!=worn[s]
 		var bg=SELECTED if active else (CELL if has else l.SURFACE)
-		var border=TEAL if active else (CELL_EDGE if has else l.EDGE)
-		l.panel(r,Color("38372e") if trying else bg,GOLD if trying else border)
+		var border=ACCENT if active else (CELL_EDGE if has else l.EDGE)
+		l.panel(r,Color("503a1b") if trying else bg,GOLD if trying else border)
 		var center=r.position+Vector2(24,16)
 		if has:
 			Icons.paint(l,center,shown[s],.62 if shown[s]>=p.Kit.FIRST else .91)
 			if not trying:check_mark(l,r.position+Vector2(40,8))
-		else:Icons.empty_slot(l,center,s,TEAL if active else l.DIM)
-		var color=TEAL if active else (l.LIGHT if has else MUTED)
+		else:Icons.empty_slot(l,center,s,ACCENT if active else l.DIM)
+		var color=ACCENT if active else (l.LIGHT if has else MUTED)
 		l.label(p.SLOTS[s],center.x,r.position.y+37,12,GOLD if trying else color,0,true)
 		l.hit(r.grow(1),"slot",s)
 
 func check_mark(l,c):
-	l.line([c+Vector2(-4,0),c+Vector2(-1,3),c+Vector2(4,-3)],TEAL,1.7)
+	l.line([c+Vector2(-4,0),c+Vector2(-1,3),c+Vector2(4,-3)],ACCENT,1.7)
 
 func slot_items(_p,slot):
 	return by_slot[slot]
@@ -297,8 +298,8 @@ func draw_picker(l,slot):
 	l.ui.box(16,391,328,1,l.EDGE)
 	for k in GROUPS.size():
 		var x=16+82*k
-		l.label(GROUPS[k],x+41,374,15,TEAL if k==group else MUTED,0,true)
-		if k==group:l.ui.box(x,389,82,3,TEAL)
+		l.label(GROUPS[k],x+41,374,15,ACCENT if k==group else MUTED,0,true)
+		if k==group:l.ui.box(x,389,82,3,ACCENT)
 		l.hit(Rect2(x,357,82,37),"group",k)
 	var p=l.account
 	var ids=slot_items(p,slot)
@@ -321,7 +322,7 @@ func draw_picker(l,slot):
 			var x=295+side*35
 			var c=Vector2(x,414)
 			l.panel(Rect2(x-14,400,28,28),l.SURFACE)
-			l.line([c+Vector2(-2*side,-5),c+Vector2(3*side,0),c+Vector2(-2*side,5)],TEAL,1.8)
+			l.line([c+Vector2(-2*side,-5),c+Vector2(3*side,0),c+Vector2(-2*side,5)],ACCENT,1.8)
 			l.hit(Rect2(x-17,396,34,36),"gear_page",side)
 		l.label("%d/%d"%[page+1,pages],295,414,13,l.LIGHT,0,true)
 	else:l.label("%d개"%ids.size(),344,414,13,MUTED,1)
@@ -337,10 +338,10 @@ func tile(l,id,r,clip=null):
 	var visible=r if clip==null else r.intersection(clip)
 	var hover=not OS.has_feature("mobile") and visible.has_point(l.ui.get_local_mouse_position())
 	var border=CELL_EDGE if wide or not catalog else l.EDGE
-	if wide and worn:border=TEAL
+	if wide and worn:border=ACCENT
 	l.panel(r,bg,MUTED if hover else border)
 	if selected:
-		var accent=GOLD if not catalog and id==l.preview else TEAL
+		var accent=GOLD if not catalog and id==l.preview else ACCENT
 		l.ui.draw_rect(r.grow(-1),accent,false,2.)
 	var scale=.89 if id>=p.Kit.FIRST else 1.22
 	if catalog:scale=r.size.x/(40. if id<p.Kit.FIRST else 52.)
@@ -358,7 +359,7 @@ func tile(l,id,r,clip=null):
 func status(l,id,x,y):
 	var p=l.account
 	var text="착용 중" if p.wearing(id) else ("보유" if p.owned(id) else "미보유")
-	var color=TEAL if p.wearing(id) else (MUTED if p.owned(id) else GOLD)
+	var color=ACCENT if p.wearing(id) else (MUTED if p.owned(id) else GOLD)
 	l.label(text,x,y,12,color,1,true)
 
 func action_for(p,id):
@@ -428,7 +429,7 @@ func equipment_details(l):
 	l.btn(Rect2(216,538,128,40),button.text,button.action,button.value,not (button.action=="wear" and p.wearing(id)),14)
 
 func description(l,caption):
-	if l.duration>0:l.label(l.toast,16,528,13,TEAL,-1,true)
+	if l.duration>0:l.label(l.toast,16,528,13,ACCENT,-1,true)
 	else:l.label(caption,16,528,13,MUTED,-1)
 
 func collections(p):
@@ -457,7 +458,7 @@ func draw_grid(l):
 		l.ui.box(0,top,360,grid.strip.position.y-top,l.INK)
 		l.ui.box(0,grid.strip.end.y,360,l.NAV.position.y-grid.strip.end.y,l.INK)
 		l.panel(grid.track,l.EDGE)
-		l.panel(grid.thumb(),l.LIGHT if grid.pointer!=-1 else TEAL)
+		l.panel(grid.thumb(),l.LIGHT if grid.pointer!=-1 else ACCENT)
 
 func layout_button(l,wide):
 	var r=Rect2(224,102,120,32) if wide else Rect2(16,62,104,32)
@@ -468,7 +469,7 @@ func layout_button(l,wide):
 		for sy in [-1,1]:
 			var corner=center+Vector2(sx,sy)*(2 if wide else 6)
 			var arm=4 if wide else -4
-			l.line([corner+Vector2(arm*sx,0),corner,corner+Vector2(0,arm*sy)],TEAL,1.5)
+			l.line([corner+Vector2(arm*sx,0),corner,corner+Vector2(0,arm*sy)],ACCENT,1.5)
 	var text=["진","미나"][l.account.data.sex]+" 착장 보기" if wide else "목록 펼치기"
 	l.label(text,r.get_center().x+11,center.y,13,l.LIGHT,0,true)
 	l.hit(r.grow(3),"layout")
@@ -481,8 +482,8 @@ func full_collection(l):
 	l.panel(Rect2(56,102,157,32),l.SURFACE)
 	for i in 3:
 		var r=Rect2(58+51*i,104,51,28)
-		if i==filter:l.panel(r,l.EDGE)
-		l.label(FILTERS[i],r.get_center().x,118,13,TEAL if i==filter else MUTED,0,true)
+		if i==filter:l.panel(r,ACCENT)
+		l.label(FILTERS[i],r.get_center().x,118,13,l.INK if i==filter else MUTED,0,true)
 		l.hit(Rect2(r.position.x,99,51,38),"filter",i)
 	layout_button(l,true)
 	if grid.items.is_empty():empty_category(l,305)
@@ -504,8 +505,8 @@ func category_tabs(l,wide):
 		var x=edges[k+1]
 		var width=edges[k+2]-x
 		var active=k==catalog_group
-		l.label("전체" if k<0 else GROUPS[k],x+width*.5,y,15 if wide else 14,TEAL if active else MUTED,0,true)
-		if active:l.ui.box(x,y+16,width,3,TEAL)
+		l.label("전체" if k<0 else GROUPS[k],x+width*.5,y,15 if wide else 14,ACCENT if active else MUTED,0,true)
+		if active:l.ui.box(x,y+16,width,3,ACCENT)
 		l.hit(Rect2(x,y-20,width,42),"catalog_group",k)
 
 func empty_category(l,y):
@@ -515,7 +516,7 @@ func empty_category(l,y):
 	l.btn(Rect2(103,y+27,154,40),section+" 모두 보기","filter",0,true)
 
 func ownership_filter(l):
-	var c=TEAL if filter!=0 or filter_menu else MUTED
+	var c=ACCENT if filter!=0 or filter_menu else MUTED
 	var caption=str(grid.items.size())+"개" if filter==0 else FILTERS[filter]+" "+str(grid.items.size())
 	for i in 3:l.ui.box(262+i*2,333+4*i,13-i*4,1.5,c)
 	l.label(caption,303,338,13,c,0,true)
@@ -528,7 +529,7 @@ func ownership_filter(l):
 	for i in 3:
 		var row=Rect2(207,182+44*i,137,44)
 		if i==filter:l.panel(row,SELECTED)
-		var col=TEAL if i==filter else l.LIGHT
+		var col=ACCENT if i==filter else l.LIGHT
 		l.label(FILTERS[i],221,row.get_center().y,14,col,-1,true)
 		l.label(str(counts[i])+"개",329,row.get_center().y,13,col,1)
 		l.hit(row,"filter",i)
@@ -548,7 +549,7 @@ func belt_colors(l,x,y,step):
 	for i in RANKS.size():
 		var cx=x+step*i
 		l.panel(Rect2(cx-10,y-10,20,20),Color(RANKS[i]),l.EDGE)
-		if i==l.account.appearance().belt_rank:l.ui.draw_rect(Rect2(cx-12,y-12,24,24),TEAL,false,2.)
+		if i==l.account.appearance().belt_rank:l.ui.draw_rect(Rect2(cx-12,y-12,24,24),ACCENT,false,2.)
 		l.hit(Rect2(cx-step*.5,y-17,step,34),"belt_rank",i)
 
 func inventory_details(l):
@@ -565,7 +566,7 @@ func inventory_details(l):
 		l.line([Vector2(x+145,78-sign*4.5),Vector2(x+154,78+sign*4.5)],MUTED,1.7)
 	l.hit(Rect2(x+128,58,42,40),"dismiss")
 	l.label(info[1],x,103,16 if info[1].length()>9 else 19,l.LIGHT,-1,true)
-	if fitting>=0:l.label("미리보기",x,126,12,TEAL,-1,true)
+	if fitting>=0:l.label("미리보기",x,126,12,ACCENT,-1,true)
 	status(l,id,x+158,126)
 	l.ui.box(x,141,158,1,l.EDGE)
 	if slot==10:
@@ -581,7 +582,7 @@ func inventory_details(l):
 	var color=MUTED if p.owned(id) else GOLD
 	if l.duration>0:
 		note=l.toast
-		color=TEAL
+		color=ACCENT
 		if not p.owned(id) and button.action=="purchase":
 			note="코인이 부족해요"
 			color=GOLD

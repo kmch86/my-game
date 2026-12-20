@@ -53,7 +53,7 @@ func paint():
 		var r=radius*j/10
 		disk(CENTER,r,[SUN,CORAL,BLUE,TILE,PAPER][(j-1)/2])
 		ring(CENTER,r,INK,1)
-	label("바람  %s %d px"%["←" if wind<0 else "→" if wind>0 else "·",abs(wind)],180,129,18,MINT)
+	label("바람  %s %d px"%["←" if wind<0 else "→" if wind>0 else "·",abs(wind)],180,129,18,ACCENT)
 	if aiming:
 		var p=scope()
 		ring(p,19,MINT,3)

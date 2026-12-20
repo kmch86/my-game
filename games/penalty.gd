@@ -59,7 +59,7 @@ func step(_dt):
 	course=("공격" if attack else "수비")+"   ·   선방 %d회"%saves
 	status="연장 %d / 3"%(rounds-4) if rounds>=5 else "%d / 5회"%(rounds+1)
 func paint():
-	label("공격" if attack else "수비",180,126,20,MINT)
+	label("공격" if attack else "수비",180,126,20,ACCENT)
 	for i in 6:
 		var r=zone(i)
 		ui.draw_rect(r,TILE if i!=selected else LIT)

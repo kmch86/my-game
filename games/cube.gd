@@ -155,5 +155,5 @@ func step(dt):
 func paint():
 	for f in faces:ui.draw_colored_polygon(f[0],ui.COLORS[f[1].color])
 	if level<=2:ui.button(Rect2(100,508,160,48),"되돌리기",not history.is_empty())
-	if picked!=null:txt("%d°"%roundi(absf(rad_to_deg(angle))),180,117,16,ui.GREEN)
+	if picked!=null:txt("%d°"%roundi(absf(rad_to_deg(angle))),180,117,16,ui.ACCENT)
 	elif not moves:txt("처음 층을 돌리면 시간 측정 시작",180,117,13,ui.MUTED)

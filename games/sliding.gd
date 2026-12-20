@@ -59,6 +59,6 @@ func paint():
 	for i in 16:
 		part(i+1 if i<15 else 0,Vector2(225+i%4*20,99+i/4*20),20,true)
 		part(tiles[i],at(i)-Vector2.ONE*39,78,false)
-	label("산과 호수",95,125,18,MINT)
+	label("산과 호수",95,125,18,ACCENT)
 	txt("원본 →",95,157,14,FAINT)
 	txt("1부터 15까지, 마지막 칸은 비워요",180,549,14,FAINT)

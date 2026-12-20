@@ -1,9 +1,14 @@
 extends "extra.gd"
+const HEIGHT=164.
 var x=180.
 var items=[]
 var next=.3
 var order=0
 var index=0
+var caught=-1.
+func absorption(now):
+	var age=now-caught
+	return smoothstep(0.,.057,age)*(1.-smoothstep(.057,.25,age))
 func setup():
 	hint="바구니를 끌어 주문한 물건만 받으세요"
 	lives=3
@@ -11,9 +16,11 @@ func down(p):x=clampf(p.x,48,312)
 func drag(p,_d):down(p)
 func pose():
 	var v=ui.lobby.view
-	v.motion.skip(time*.4,0.,.1)
-	for s in [1,-1]:v.motion.arms(s,-.58,-2.1,.5,.7)
-	v.pose_ready(time)
+	var now=pose_time()
+	action.lateral(now,x,HEIGHT)
+	var load=absorption(now)
+	for s in [1,-1]:v.motion.arms(s,-.58+.26*load,-2.1+.23*load,.5,.7)
+	v.pose_ready(now)
 func step(dt):
 	if time>=45:
 		finish("주문 완료")
@@ -30,8 +37,11 @@ func step(dt):
 		var y=a[0].y
 		a[0].y+=speed*dt
 		if y<476 and a[0].y>=476 and absf(x-a[0].x)<=44:
+			caught=time
 			if a[1]==order:good(a[0])
-			else:miss(a[0])
+			else:
+				action.hit(time,a[0].x-x)
+				miss(a[0])
 			items.remove_at(i)
 		elif a[0].y>=550:
 			items.remove_at(i)
@@ -51,7 +61,11 @@ func paint():
 	for a in items:
 		disk(a[0],21,TILE)
 		ui.symbol(a[0],a[1],14)
-	actor(Vector2(x,572),143)
-	box(x-38,482,76,28,Color("ae7341"))
-	box(x-44,476,88,7,SUN)
-	for i in 5:box(x-32+i*15,489,4,17,SUN)
+	var frame=actor(Vector2(x,572),HEIGHT)
+	var dip=absorption(pose_time())*7.
+	for s in [1,-1]:
+		var hand=ui.lobby.view.grip(".L" if s>0 else ".R",frame)
+		line(hand,Vector2(x+36*s,481+dip),SUN,3.)
+	box(x-38,482+dip,76,28,Color("ae7341"))
+	box(x-44,476+dip,88,7,SUN)
+	for i in 5:box(x-32+i*15,489+dip,4,17,SUN)

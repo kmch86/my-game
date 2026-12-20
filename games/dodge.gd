@@ -12,6 +12,10 @@ func result():return [clock_ms(),next_hit]
 func down(p):
 	if p.y>305:target=clampf(p.x,24,336)
 func drag(p,_d):target=clampf(p.x,24,336)
+func pose():
+	var now=pose_time()
+	action.lateral(now,x,85.)
+	ui.lobby.view.pose_ready(now)
 func key(k):
 	if k in [KEY_LEFT,KEY_RIGHT]:target=clampf(target+(56 if k==KEY_RIGHT else -56),24,336)
 func step(dt):
@@ -42,6 +46,7 @@ func step(dt):
 			if lives==3:next_hit=clock_ms()
 			lives-=1
 			shield=time+1.
+			action.hit(time,a[0]-x)
 			miss(Vector2(x,493),0)
 			if lives==0:
 				note="%d점   ·   첫 충돌 %.2f초"%[score,next_hit*.001]
@@ -53,8 +58,8 @@ func paint():
 	for a in waves:
 		var p=Vector2(a[0],a[2])
 		if time<a[1]:
-			label("!",p.x,116,24,SUN)
-			bar(p.x-19,138,38,3,(a[1]-time)/.6,SUN)
+			label("!",p.x,116,24,ACCENT)
+			bar(p.x-19,138,38,3,(a[1]-time)/.6,ACCENT)
 		else:
 			disk(p,16,CORAL)
 			arrow(p+Vector2.UP*8,p+Vector2.DOWN*7,INK,2)

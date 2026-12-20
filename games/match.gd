@@ -201,7 +201,7 @@ func step(dt):
 			phase="idle"
 func paint():
 	box(19,126,322,5,ui.SOFT)
-	box(19,126,322*remaining/60,5,ui.GREEN)
+	box(19,126,322*remaining/60,5,ui.ACCENT)
 	for i in 49:
 		var p=center(i)
 		box(p.x-22,p.y-22,44,44,ui.SOFT if (i==source and phase=="idle") or (idle_time>6 and i in suggestion) else ui.PANEL)

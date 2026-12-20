@@ -7,6 +7,7 @@ var phase=0.0
 var tapped=false
 var offset=1.0
 var jump=0.0
+var landing=-1.
 var success=0
 var streak=0
 var peak=0
@@ -41,6 +42,7 @@ func resume():
 	phase=0
 	tapped=false
 	jump=0
+	landing=-1.
 	verdict=""
 	sound(400)
 func down(_p):
@@ -72,6 +74,7 @@ func judge():
 	else:
 		streak=0
 		lives-=1
+		action.hit(time,offset)
 		face.react(face.GRIMACE if tapped else face.SURPRISE,.56,3)
 		if lives==1:face.rest=face.WORRIED
 		verdict="놓침" if not tapped else ("너무 빨라요" if offset<0 else "너무 늦어요")
@@ -87,6 +90,7 @@ func step(dt):
 		if ceili(ready/period)<before:sound(750 if ready==0 else 400)
 		return
 	phase+=dt
+	if jump>0. and jump<=dt:landing=time
 	jump=maxf(0,jump-dt)
 	if phase>=period:
 		phase-=period
@@ -97,11 +101,17 @@ func lift():
 
 func pose():
 	var view=ui.lobby.view
+	var now=pose_time()
 	var prep=1.-smoothstep(.0,.15,absf(phase-(period-.20)))
 	var height=lift()
-	view.motion.skip(phase/period,height,prep*(1.-height))
+	var age=now-landing
+	var compress=smoothstep(0.,.046,age)*(1.-smoothstep(.046,.17,age))
+	action.clip(&"Jump_Takeoff",0.)
+	view.motion.skip(phase/period,height,prep*(1.-height)+1.42*compress)
+	view.motion.aim("Chest",.04+.14*compress)
+	action.recoil(now,.67)
 	# Feed the vertical movement of the sprite into the world-space chains.
-	view.pose_ready(time,.245*height)
+	view.pose_ready(now,.245*height)
 
 func paint():
 	var t=phase/period

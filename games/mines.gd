@@ -64,10 +64,10 @@ func paint():
 	label("지뢰 10개    깃발 %d개"%flags.size(),180,122,17)
 	for i in 81:
 		var open=opened.has(i)
-		tile(i,TILE if open else Color("405a75") if i!=held else SUN,1)
+		tile(i,TILE if open else Palette.CELL_EDGE if i!=held else SUN,1)
 		if open and numbers[i]:mark(i,str(numbers[i]),17,[PAPER,BLUE,MINT,CORAL,SUN,PURPLE][mini(5,numbers[i])])
 		if flags.has(i):
 			var p=at(i)
 			line(p+Vector2(-5,10),p+Vector2(-5,-11),PAPER,2)
 			ui.draw_colored_polygon([p+Vector2(-4,-11),p+Vector2(11,-6),p+Vector2(-4,0)],CORAL)
-	txt("남은 안전 칸  %d"%(71-opened.size()),180,527,16,MINT)
+	txt("남은 안전 칸  %d"%(71-opened.size()),180,527,16,ACCENT)

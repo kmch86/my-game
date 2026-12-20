@@ -59,7 +59,7 @@ func step(dt):
 		pos=START
 		hoop=Vector2(180+(0 if fired<3 else (-1 if fired%2 else 1)*(64+6*fired)),189 if fired>=7 else 252)
 func paint():
-	for i in 10:box(24+32*i,105,25,4,MINT if i<fired else LIT)
+	for i in 10:box(24+32*i,105,25,4,ACCENT if i<fired else LIT)
 	var p=hoop
 	box(p.x-49,p.y-65,98,53,LIT)
 	ui.draw_rect(Rect2(p.x-22,p.y-44,44,29),PAPER,false,2)

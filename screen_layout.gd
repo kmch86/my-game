@@ -5,8 +5,9 @@ extends RefCounted
 const DESIGN=Vector2(360,640)
 const FIELD=Rect2(0,84,360,492)
 const WIDE_AT=800.
-const BACK=Color("0b131e")
-const GUTTER=Color("131f2e")
+const Palette=preload("res://ui_palette.gd")
+const BACK=Palette.BACKDROP
+const GUTTER=Palette.GUTTER
 var area=Rect2(Vector2.ZERO,DESIGN)
 var canvas=area
 var safe=area

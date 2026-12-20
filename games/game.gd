@@ -1,6 +1,7 @@
 extends RefCounted
 var ui
 var face
+var action
 var rng = RandomNumberGenerator.new()
 var score = 0
 var time = 0.0
@@ -28,6 +29,9 @@ func cancel(): pass
 func paint(): pass
 func detail(): return ""
 func result(): return [score,0]
+func pose_time():
+	# The score and simulation stop at contact. Only the recoil finishes.
+	return time+ui.impact_age
 func finish(reason,valid=true):
 	ui.finish(reason,result(),valid)
 func sound(note=660):
