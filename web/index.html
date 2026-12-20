@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#170f10">
 <title>골목 오락실 · 미니게임 40종</title>
@@ -50,6 +51,17 @@ dialog small{font-size:12px;color:var(--muted)}
 :fullscreen .brand,:fullscreen #help{display:none}
 :fullscreen canvas{max-width:215vh}
 @media(prefers-reduced-motion:reduce){#fill{transition:none}}
+#jm{font-weight:bold;padding:0 6px;color:var(--accent);font-size:12px;white-space:nowrap}
+#notebook{padding:22px;max-width:min(94vw,390px)}
+#notebook h2{font-size:15px;color:var(--accent)}
+#notebook strong{font-size:21px}
+#jm-track{width:100%;accent-color:var(--accent);height:10px}
+#notebook p{margin:6px 0 11px}
+#jm-status{border-top:1px solid var(--edge);padding-top:12px}
+#jm-close{background:var(--accent);width:100%;color:var(--bg);margin-top:10px;font-weight:bold}
+#jm-bday,#jm-bonus{color:#ffda72}
+@media(max-width:365px){body:has(#jm:not([hidden])) .brand svg{display:none}}
+@media(max-height:510px){body:has(#jm:not([hidden])):not(:fullscreen) header{display:flex;height:36px}}
 </style>
 </head>
 <body data-ready="0">
@@ -64,6 +76,7 @@ dialog small{font-size:12px;color:var(--muted)}
 <circle cx="78" cy="69" r="7" fill="#ffda72"/>
 <circle cx="94" cy="55" r="7" fill="#ff7286"/>
 </svg>골목 오락실</strong>
+<button id="jm" aria-label="수련 수첩과 저장 상태" hidden>수련 수첩</button>
 <button id="help" aria-label="조작 안내"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M7.6 7.3a2.5 2.5 0 1 1 4 2c-1 .6-1.6 1.2-1.6 2.3M10 13.5v1.6"/></svg><span>조작 안내</span></button>
 <button id="full" aria-label="전체 화면"><svg viewBox="0 0 20 20"><path d="M3 8V3H8 M12 3h5V8 M17 12v5H12 M8 17H3V12"/></svg><span>전체 화면</span></button>
 </nav>
@@ -88,6 +101,17 @@ dialog small{font-size:12px;color:var(--muted)}
 </div>
 </div>
 </main>
+<dialog id="notebook" aria-labelledby="jm-title">
+<h2 id="jm-title">수련 수첩</h2>
+<strong id="jm-tier"></strong>
+<p id="jm-next"></p><progress id="jm-track" max="100"></progress>
+<p id="jm-belt"></p><p id="jm-att"></p><p id="jm-bonus"></p>
+<p id="jm-bday" hidden>생일 축하해요! 즐거운 한 주 보내세요.</p>
+<p id="jm-perks"></p>
+<p id="jm-status" role="status">수첩과 연결됐어요.</p>
+<p id="jm-photo"></p>
+<button id="jm-close">게임으로 돌아가기</button>
+</dialog>
 <dialog id="guide">
 <h2>조작 안내</h2>
 <p>로비에서 미니게임 시작을 누르고 네 가지 탭에서 원하는 게임을 고르세요.</p>
@@ -98,7 +122,7 @@ dialog small{font-size:12px;color:var(--muted)}
 <li>전체 화면은 Esc 키로 나갈 수 있습니다. 터치 화면에서는 게임을 일시 정지하고 위쪽의 전체 화면 버튼을 다시 누르세요.</li>
 <li>로비에서는 두 손가락이나 마우스 휠로 캐릭터를 확대할 수 있습니다.</li>
 </ul>
-<p>기록과 코디는 현재 브라우저에 저장됩니다. 비공개 모드나 저장 공간을 제한한 환경에서는 기록이 남지 않을 수 있습니다.</p>
+<p id="save-tip">기록과 코디는 현재 브라우저에 저장됩니다. 비공개 모드나 저장 공간을 제한한 환경에서는 기록이 남지 않을 수 있습니다.</p>
 <small>Godot 4.8 · 나눔고딕 &nbsp; <a id="notice" href="NOTICES.txt" target="_blank" rel="noopener">라이선스</a></small>
 <button id="close">게임으로 돌아가기</button>
 </dialog>
@@ -110,7 +134,7 @@ dialog small{font-size:12px;color:var(--muted)}
 const byId = name=>document.getElementById(name);
 const canvas=byId('canvas'), stage=byId('cover'), guide=byId('guide');
 const offline=false;
-const config={"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 48962932, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+const config={"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 48979996, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
 let currentScreen='', engine, watchdog, nextFrame=0;
 const fit=()=>{
     const r=canvas.getBoundingClientRect();
@@ -177,6 +201,7 @@ const fail=(message,e)=>{
     if(e)console.error(e);
 };
 const ready=()=>{
+    if(document.body.dataset.ready==='error')return;
     clearTimeout(watchdog);
     progress(100,'준비 완료');
     stage.hidden=true;
@@ -193,12 +218,120 @@ const onPrint=(...args)=>{
     }else if(s.includes('GOLMOK_READY'))ready();
     else console.log(...args);
 };
-function begin(){
+// Trusted embedder origins only. Add a new HTTPS origin here when moving the notebook.
+const notebookSites=new Set(['https://jmgym-eight.vercel.app']);
+async function connectNotebook(){
+    if(offline || window.parent===window || location.protocol!=='https:')return;
+    const params=new URLSearchParams(location.search);
+    const kid=params.get('kid'), host=params.get('host');
+    if(!kid || !/^[a-f0-9]{12}$/.test(kid) || !notebookSites.has(host) ||
+       params.getAll('kid').length!==1 || params.getAll('host').length!==1)return;
+
+    const send=(type,extra={})=>window.parent.postMessage({...extra,type,v:1,kid},host);
+    // Before an iframe can be closed, mirror the two async Godot files in one
+    // browser write. This is optional on devices blocking third-party storage.
+    const localKey='golmok:save:v1:'+kid;
+    const cache=json=>{
+        try{if(json.length<=48000)localStorage.setItem(localKey,json)}catch{}
+    };
+    const button=byId('jm'), badge=byId('jm-status'), dialog=byId('notebook');
+    let packet='',waiting=false,timer=0;
+    const status=(s,detail)=>{button.textContent=s;badge.textContent=detail};
+    const receive=event=>{
+        if(event.origin!==host || event.source!==window.parent)return;
+        const d=event.data;
+        if(!d || typeof d!=='object' || d.kid!==kid || (d.v!==undefined && d.v!==1))return;
+        if(d.type==='jm-profile' && d.v===1 && !packet){
+            // Null means no save. A missing or corrupt save is not a new player.
+            if(!Object.hasOwn(d,'save') || (d.save!==null && (typeof d.save!=='object' || Array.isArray(d.save))))return;
+            const str=value=>typeof value==='string'?value.slice(0,24).replace(/[\x00-\x1f]/g,''):'';
+            const number=(v,max)=>Number.isInteger(v) && v>=0 && v<=max?v:0;
+            const color=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v)?v:'';
+            const belt=b=>color(b?.color)?{name:str(b.name),color:b.color,stripe:color(b.stripe),gr:number(b.gr,4),lv:number(b.lv,100)}:null;
+            const profile={
+                kid, belt:{mma:belt(d.belt?.mma),hap:belt(d.belt?.hap),jj:belt(d.belt?.jj)},
+                tier:{i:number(d.tier?.i,7),n:str(d.tier?.n),stars:number(d.tier?.stars,99),
+                    total:number(d.tier?.total,1e9),next:str(d.tier?.next),need:number(d.tier?.need,1e9),pct:number(d.tier?.pct,100)},
+                att:{today:d.att?.today===true,week:number(d.att?.week,7),month:number(d.att?.month,31)},
+                bday:d.bday===true,adult:d.adult===true,save:d.save
+            };
+            try{
+                if(JSON.stringify(d.save).length>50000)return;
+                packet=JSON.stringify(profile);
+            }catch{return}
+            const {tier,att}=profile;
+            byId('jm-tier').textContent=(tier.n || '등급 '+tier.i)+(tier.stars?'  '+ '★'.repeat(Math.min(5,tier.stars)):'');
+            byId('jm-next').textContent=tier.next?tier.next+'까지 '+tier.need.toLocaleString('ko-KR')+' XP':'도장 등급';
+            byId('jm-track').value=tier.pct;
+            byId('jm-att').textContent=(att.today?'오늘 출석 완료':'오늘 출석 전')+'  ·  주 '+att.week+'회  ·  월 '+att.month+'회';
+            byId('jm-bday').hidden=!profile.bday;
+            resolveReady();
+        }
+        if(d.type==='jm-save-ok' && waiting){
+            waiting=false;clearTimeout(timer);
+            status('저장 완료','수첩에서 게임 저장을 확인했어요.');
+        }
+        if(d.type==='jm-character-ok')byId('jm-photo').textContent='등급 카드에 캐릭터를 저장했어요.';
+    };
+    let resolveReady,retry,timeout;
+    const handshake=new Promise((resolve,reject)=>{
+        timeout=setTimeout(()=>reject(new Error('profile timeout')),12000);
+        retry=setInterval(()=>send('jm-hello'),2500);
+        resolveReady=resolve;
+    });
+    window.addEventListener('message',receive);
+    progress(1,'수련 수첩에서 기록을 확인하는 중');
+    send('jm-hello');
+    try{await handshake}catch(e){window.removeEventListener('message',receive);throw e}
+    finally{clearInterval(retry);clearTimeout(timeout)}
+    button.hidden=false;
+    button.onclick=()=>{focusGame();pause();dialog.showModal()};
+    byId('jm-close').onclick=()=>dialog.close();
+    dialog.onclose=focusGame;
+    byId('save-tip').textContent='수련 수첩에서 열었습니다. 수첩에 저장이 완료된 뒤 게임을 닫아 주세요.';
+    window.GolmokNotebook=Object.freeze({
+        read(){const s=packet;packet='used';return s},
+        local(){
+            try{
+                const s=localStorage.getItem(localKey);
+                return s && s.length<=48000?s:'';
+            }catch{return ''}
+        },
+        cache,
+        info(belt,bonus,perks){
+            byId('jm-belt').textContent=belt;
+            byId('jm-bonus').textContent=bonus;
+            byId('jm-perks').textContent=perks;
+        },
+        save(json){
+            const {data,rec}=JSON.parse(json);
+            if(JSON.stringify(data).length>48000 || !Array.isArray(rec.best) || rec.best.length>40 || rec.ach.length>60){
+                this.problem('저장 용량을 초과했어요.');return;
+            }
+            cache(JSON.stringify(data));
+            waiting=true;
+            clearTimeout(timer);
+            status('저장 중','수첩의 저장 확인을 기다리고 있어요.');
+            send('jm-save',{data,rec});
+            timer=setTimeout(()=>{if(waiting)status('확인 대기','수첩 응답이 없어요. 다시 열면 저장 기록을 비교합니다.')},11000);
+        },
+        photo(png){
+            if(png.length>=2400000 || !png.startsWith('iVBORw0KGgo'))return;
+            byId('jm-photo').textContent='등급 카드에 캐릭터를 전송했어요.';
+            send('jm-character',{png:'data:image/png;base64,'+png});
+        },
+        problem(msg){clearTimeout(timer);waiting=false;status('저장 확인',msg)},
+        stop(msg){fail(msg)}
+    });
+}
+
+async function begin(){
     if(!offline&&location.protocol==='file:')return fail('이 폴더는 웹 서버용입니다. 오프라인에서는 단일 HTML 파일을 열어 주세요.');
     if(typeof Engine==='undefined')return fail('게임 엔진을 불러오지 못했습니다. 파일과 연결 상태를 확인해 주세요.');
     if(offline&&typeof DecompressionStream==='undefined')return fail('압축 해제를 지원하는 최신 브라우저로 열어 주세요.');
     const missing=Engine.getMissingFeatures({threads:false});
     if(missing.length)return fail('이 브라우저에서 WebGL 2 또는 필수 기능을 사용할 수 없습니다. 그래픽 가속을 켜고 다시 열어 주세요.');
+    try{await connectNotebook()}catch{return fail('수첩 응답이 없어요. 기록을 보호하기 위해 연결을 멈췄습니다. 다시 시도해 주세요.')}
     progress(2,'40가지 게임을 불러오는 중');
     const reset=()=>{clearTimeout(watchdog);if(document.body.dataset.ready==='0')watchdog=setTimeout(()=>fail('로딩이 오래 걸리고 있습니다. 파일 또는 인터넷 연결을 확인해 주세요.'),120000)};
     reset();
@@ -213,7 +346,7 @@ function begin(){
     });
     engine.startGame().catch(e=>fail('게임 파일을 열지 못했습니다. 새로고침 후 다시 시도해 주세요.',e));
 }
-try{begin()}catch(e){fail('브라우저에서 게임을 시작할 수 없습니다. 최신 브라우저로 다시 열어 주세요.',e)}
+begin().catch(e=>fail('브라우저에서 게임을 시작할 수 없습니다. 최신 브라우저로 다시 열어 주세요.',e));
 })();
 
 </script>

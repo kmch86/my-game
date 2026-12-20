@@ -10,6 +10,7 @@ var art={}
 var meshes={}
 var pieces={}
 var materials={}
+var member_belt={}
 var body
 var hair
 var hair_book
@@ -99,6 +100,21 @@ func material(key,part,belt):
 		materials[token]=[m,part,belt]
 	return materials[token][0]
 
+# These belts use a few atlas pixels, not continuous UVs. Derive stable
+# coordinates in bind space so the centre stripe and bars follow every pose.
+func belt_mesh(source):
+	var result=ArrayMesh.new()
+	var bounds=source.get_aabb()
+	for i in source.get_surface_count():
+		var arr=source.surface_get_arrays(i)
+		var coords=PackedVector2Array()
+		for point in arr[Mesh.ARRAY_VERTEX]:
+			coords.append(Vector2((bounds.end.y-point.y)/bounds.size.y,point.x/bounds.size.x+.5))
+		arr[Mesh.ARRAY_TEX_UV2]=coords
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
+		result.surface_set_name(i,source.surface_get_name(i))
+	return result
+
 func attach(v,key,dye=-1):
 	if pieces.has(key):
 		pieces[key].visible=true
@@ -107,11 +123,13 @@ func attach(v,key,dye=-1):
 	inst.name="Fit_"+key
 	inst.skin=v.tank.skin
 	inst.skeleton=NodePath("..")
-	inst.mesh=meshes[key]
+	var linked=not member_belt.is_empty() and key in ["44","45"]
+	inst.mesh=belt_mesh(meshes[key]) if linked else meshes[key]
 	v.skeleton.add_child(inst)
 	for i in inst.mesh.get_surface_count():
 		var mat=inst.mesh.surface_get_name(i)
 		var part=3 if mat.ends_with("Body") else (6+dye if dye>=0 else 8)
+		if linked:part=10 if key=="45" else 9
 		inst.set_surface_override_material(i,material(mat,part,key=="45"))
 	pieces[key]=inst
 
@@ -181,6 +199,10 @@ func dress(v,build,colors,gear,retro,rank,style,shade):
 		m.set_shader_parameter("retro",retro)
 		m.set_shader_parameter("custom_tint",tint!=null)
 		if tint!=null:m.set_shader_parameter("tint",tint)
-		if entry[2]:m.set_shader_parameter("belt_offset",rank*24./512.)
+		if part in [9,10]:
+			m.set_shader_parameter("tint",Color(member_belt.color))
+			m.set_shader_parameter("belt_line",Color(member_belt.stripe) if member_belt.stripe else Color.TRANSPARENT)
+			m.set_shader_parameter("bars",member_belt.gr if member_belt.jj else 0)
+		elif entry[2]:m.set_shader_parameter("belt_offset",rank*24./512.)
 	v.tank.visible=not gi and shirt==0 and "Tee" not in gear and "Jersey" not in gear
 	v.shorts.visible=not gi and bottom==0 and "Hoops" not in gear

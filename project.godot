@@ -2,13 +2,16 @@ config_version=5
 
 [application]
 config/name="골목 오락실"
-config/version="0.7.4"
+config/version="0.7.5"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 run/main_scene="res://Main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="GolmokArcade"
 boot_splash/bg_color=Color(0.090196,0.058824,0.062745,1)
 boot_splash/show_image=false
+
+[autoload]
+JmLink="*res://jm_link.gd"
 
 [display]
 window/size/viewport_width=360

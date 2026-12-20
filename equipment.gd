@@ -273,6 +273,14 @@ func draw_slots(l,slot):
 	for j in SLOT_ORDER.size():
 		var s=SLOT_ORDER[j]
 		var r=Rect2(16 if j<5 else 296,56+53*(j%5),48,48)
+		if s==9 and p.member:
+			l.panel(r,l.SURFACE,l.EDGE)
+			if p.belt:
+				l.panel(Rect2(r.position.x+7,r.position.y+11,34,10),Color(p.belt.color))
+				if p.belt.stripe:l.panel(Rect2(r.position.x+7,r.position.y+14,34,4),Color(p.belt.stripe))
+			l.label("수첩 띠",r.get_center().x,r.position.y+36,12,l.DIM)
+			l.hit(r,"belt_info")
+			continue
 		var active=slot==s
 		var has=shown[s]>=0
 		var trying=has and shown[s]!=worn[s]
@@ -305,7 +313,7 @@ func draw_picker(l,slot):
 	var ids=slot_items(p,slot)
 	var page=floori(float(position[l.chosen])/PER_PAGE)
 	var pages=ceili(float(ids.size())/PER_PAGE)
-	var slots=SLOTS[group]
+	var slots=[3,4,8] if p.member and group==1 else SLOTS[group]
 	if group==3:
 		l.label("코디 세트  "+str(ids.size())+"개",16,414,13,MUTED,-1,true)
 	else:
@@ -365,6 +373,10 @@ func status(l,id,x,y):
 func action_for(p,id):
 	var info=p.ITEMS[id]
 	var slot=info[2]
+	if p.member and slot==9:
+		return {"text":"수첩 연동","action":"belt_info","value":id,"note":p.belt.name.left(14) if p.belt else "등록된 띠 없음"}
+	if p.tier_locked(id):
+		return {"text":"등급 잠금","action":"tier_info","value":id,"note":"도장 등급 %d부터 해금"%p.tier_needed(id)}
 	if slot==10:
 		var worn=p.wearing(id)
 		return {"text":"기본 복장" if worn else "코디 적용","action":"wear","value":id,"note":"기본 복장으로 복귀" if worn else "착장 전체 변경"}
@@ -424,7 +436,7 @@ func equipment_details(l):
 			Icons.paint(l,r.get_center(),parts[i],.7)
 	else:
 		description(l,info[4])
-		if id==54:belt_colors(l,32,558,38)
+		if id==54 and not p.member:belt_colors(l,32,558,38)
 		else:l.label(button.note,16,558,13,MUTED if p.owned(id) else GOLD,-1)
 	l.btn(Rect2(216,538,128,40),button.text,button.action,button.value,not (button.action=="wear" and p.wearing(id)),14)
 
@@ -434,6 +446,7 @@ func description(l,caption):
 
 func collections(p):
 	var items=by_group[catalog_group]
+	if p.member:items=items.filter(func(id):return Profile.ITEMS[id][2]!=9)
 	var lists=[items,[],[]]
 	for id in items:lists[1 if p.owned(id) else 2].append(id)
 	return lists
@@ -576,7 +589,8 @@ func inventory_details(l):
 			row+=1
 	else:
 		paragraph(l,info[4],x,158,l.LIGHT)
-		if id==54:belt_colors(l,x+15,202,32)
+		if p.member and slot==9:paragraph(l,"도복을 입으면 수첩의 띠가 적용돼요.",x,197,MUTED)
+		elif id==54:belt_colors(l,x+15,202,32)
 		else:paragraph(l,info[5],x,197,MUTED)
 	var note=button.note
 	var color=MUTED if p.owned(id) else GOLD

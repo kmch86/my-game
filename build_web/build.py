@@ -70,12 +70,16 @@ def assemble(export, target, version):
                         (export / 'index.html').read_text(encoding='utf8'))[1])
     icon = (GAME / 'golmok.svg').read_text(encoding='utf8').strip()
     boot = (HERE / 'boot.js').read_text(encoding='utf8').replace('@@CONFIG@@', json.dumps(config))
+    boot = boot.replace('@@NOTEBOOK@@', (HERE / 'notebook.js').read_text(encoding='utf8'))
     shell = (HERE / 'shell.html').read_text(encoding='utf8')
     shell = shell.replace('@@ICON@@', encode(icon.encode())).replace('@@LOGO@@', icon).replace('@@BOOT@@', boot)
     notice = ((GAME / 'fonts/OFL.txt').read_text(encoding='utf-8-sig') + '\n\n' +
               (HERE / 'Notices.txt').read_text(encoding='utf-8-sig'))
     site = target / 'Golmok-Web'
     site.mkdir()
+    headers = GAME / 'web' / 'vercel.json'
+    if headers.is_file():
+        shutil.copyfile(headers, site / headers.name)
     for name in ASSETS:
         shutil.copyfile(export / name, site / name)
     (site / 'NOTICES.txt').write_text(notice, encoding='utf8')

@@ -1,6 +1,41 @@
 extends RefCounted
 
-const FILE="user://player.cfg"
+signal saved
+var FILE="user://player.cfg"
+var member={}
+var belt={}
+var bonus_day=0
+var updated_ms=0
+const UNLOCKS={19:1,17:2,42:3,55:4,52:5,56:6,18:7}
+
+func tier_needed(i):
+	if not member:return 0
+	if i<Kit.FIRST_LOOK:return UNLOCKS.get(i,0)
+	var needed=0
+	for part in Kit.SETS[i-Kit.FIRST_LOOK]:needed=maxi(needed,UNLOCKS.get(part,0))
+	return needed
+
+func tier_locked(i):
+	return not member.is_empty() and member.tier.i<tier_needed(i)
+
+func belt_id():
+	return -1 if not belt else (54 if belt.jj else 53)
+
+func bind_member(info):
+	member=info
+	for style in ["mma","jj","hap"]:
+		if info.belt.get(style):
+			belt=info.belt[style].duplicate()
+			belt.jj=style=="jj"
+			break
+
+func align_uniform():
+	if not member:return
+	for style in data.styles:
+		for j in style.slots.size():
+			var item=style.slots[j]
+			if item>=0 and tier_locked(item):style.slots[j]=DEFAULTS[j]
+		style.slots[9]=belt_id() if style.slots[8]>=0 else -1
 const Kit=preload("res://fight_kit.gd")
 const PARTS=["상의","하의","머리색","피부","체형","헤어"]
 const HAIR_COUNTS=[159,49]
@@ -60,11 +95,13 @@ func index_owned():
 	indexed_count=data.owned.size()
 
 
-func setup(is_test,records):
+func setup(is_test,records,create=true):
 	test=is_test
 	var conf=ConfigFile.new()
 	if not test and conf.load(FILE)==OK:
 		for key in data.keys():data[key]=conf.get_value("player",key,data[key])
+		bonus_day=conf.get_value("link","bonus_day",0)
+		updated_ms=conf.get_value("link","updated_ms",0)
 		if not conf.has_section_key("player","styles"):
 			import_shared_style(conf)
 		for sex in 2:
@@ -82,7 +119,7 @@ func setup(is_test,records):
 		elif parts.size()==2 and parts[0].is_valid_int():id=int(parts[0])
 		if id>=0 and id<40 and records[key].size()>=2:track(id,records[key])
 	data.rounds=data.played.size()
-	save()
+	if create:save()
 
 func import_shared_style(conf):
 	# Up to 0.6.0 both characters wore the same outfit. Keep the hidden
@@ -98,12 +135,17 @@ func import_shared_style(conf):
 	old.belt_rank=conf.get_value("player","belt_rank",0)
 	data.styles=[old,old.duplicate(true)]
 
-func save():
+func save(notify=true):
 	if test:return
+	if member and notify:updated_ms=maxi(updated_ms+1,int(Time.get_unix_time_from_system()*1000))
 	var cfg=ConfigFile.new()
 	cfg.set_value("player","tank_shorts",true)
 	for key in data:cfg.set_value("player",key,data[key])
+	if member:
+		cfg.set_value("link","updated_ms",updated_ms)
+		cfg.set_value("link","bonus_day",bonus_day)
 	cfg.save(FILE)
+	if notify:saved.emit()
 
 func track(id,values):
 	if id not in data.played:data.played.append(id)
@@ -162,6 +204,7 @@ func outfit(item=-1):
 		if slot==8 and slots[8]<0:slots[9]=54
 		if slot==9 and slots[8]<0:slots[8]=50
 		slots[slot]=item
+	if member:slots[9]=belt_id() if slots[8]>=0 else -1
 	return slots
 
 func equipped(preview=-1):
@@ -179,6 +222,7 @@ func worn(preview=-1):
 
 func owned(i):
 	if i<0 or i>=ITEMS.size():return false
+	if tier_locked(i):return false
 	if ITEMS[i][3]==0:return true
 	if indexed_count!=data.owned.size() or not is_same(indexed_list,data.owned):index_owned()
 	return owned_flags[i]!=0
@@ -196,7 +240,7 @@ func equipped_count():
 		if slots[slot]>=0 and slots[slot]!=DEFAULTS[slot]:count+=1
 	return count
 func equip(i):
-	if not owned(i):return false
+	if not owned(i) or (member and ITEMS[i][2]==9):return false
 	var slot=ITEMS[i][2]
 	var slots=outfit(i)
 	if wearing(i):
@@ -211,6 +255,7 @@ func equip(i):
 	return true
 
 func buy(i):
+	if tier_locked(i) or (member and ITEMS[i][2]==9):return false
 	var cost=ITEMS[i][3]
 	if owned(i) or cost<0 or cost>data.coins:return false
 	data.coins-=cost

@@ -2,6 +2,10 @@
 
 Godot 4.8 stable에서 project.godot을 엽니다. Main.tscn과 루트의 스크립트, games, models, fonts 디렉터리는 원본 리소스 경로를 유지합니다.
 
+## 수련 수첩
+
+학생별 기록, 도장 띠, 등급 카드의 연동 방식과 테스트 절차는 [수련 수첩 연동 안내](JM_LINK.md)를 참고하세요. 가상 학생으로 확인하려면 `python build_web/demo/demo.py`를 실행합니다.
+
 ## 웹 배포
 
 Vercel에서 main 브랜치의 web 폴더를 정적 사이트 루트로 지정합니다. 별도 빌드 명령은 필요 없습니다. index.html이 index.js, index.wasm, index.pck와 오디오 스크립트를 상대 경로로 불러옵니다. 라이선스 파일도 함께 배포합니다.

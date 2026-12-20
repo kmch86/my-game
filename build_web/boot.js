@@ -70,6 +70,7 @@ const fail=(message,e)=>{
     if(e)console.error(e);
 };
 const ready=()=>{
+    if(document.body.dataset.ready==='error')return;
     clearTimeout(watchdog);
     progress(100,'준비 완료');
     stage.hidden=true;
@@ -86,12 +87,14 @@ const onPrint=(...args)=>{
     }else if(s.includes('GOLMOK_READY'))ready();
     else console.log(...args);
 };
-function begin(){
+@@NOTEBOOK@@
+async function begin(){
     if(!offline&&location.protocol==='file:')return fail('이 폴더는 웹 서버용입니다. 오프라인에서는 단일 HTML 파일을 열어 주세요.');
     if(typeof Engine==='undefined')return fail('게임 엔진을 불러오지 못했습니다. 파일과 연결 상태를 확인해 주세요.');
     if(offline&&typeof DecompressionStream==='undefined')return fail('압축 해제를 지원하는 최신 브라우저로 열어 주세요.');
     const missing=Engine.getMissingFeatures({threads:false});
     if(missing.length)return fail('이 브라우저에서 WebGL 2 또는 필수 기능을 사용할 수 없습니다. 그래픽 가속을 켜고 다시 열어 주세요.');
+    try{await connectNotebook()}catch{return fail('수첩 응답이 없어요. 기록을 보호하기 위해 연결을 멈췄습니다. 다시 시도해 주세요.')}
     progress(2,'40가지 게임을 불러오는 중');
     const reset=()=>{clearTimeout(watchdog);if(document.body.dataset.ready==='0')watchdog=setTimeout(()=>fail('로딩이 오래 걸리고 있습니다. 파일 또는 인터넷 연결을 확인해 주세요.'),120000)};
     reset();
@@ -106,5 +109,5 @@ function begin(){
     });
     engine.startGame().catch(e=>fail('게임 파일을 열지 못했습니다. 새로고침 후 다시 시도해 주세요.',e));
 }
-try{begin()}catch(e){fail('브라우저에서 게임을 시작할 수 없습니다. 최신 브라우저로 다시 열어 주세요.',e)}
+begin().catch(e=>fail('브라우저에서 게임을 시작할 수 없습니다. 최신 브라우저로 다시 열어 주세요.',e));
 })();

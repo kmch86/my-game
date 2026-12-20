@@ -140,6 +140,9 @@ var next_tone=0
 var voices:Array[AudioStreamPlayer]=[]
 var test=false
 var wait=0.0
+var notebook
+var score_path="user://scores.cfg"
+var blocked=false
 
 func _ready():
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -153,20 +156,25 @@ func _ready():
 		for f in [font,bold]:
 			f.font_names=PackedStringArray(["Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo","Noto Sans CJK KR"])
 		bold.font_weight=700
-	var config=ConfigFile.new()
-	if not test and config.load("user://scores.cfg")==OK:
-		records=config.get_value("arcade","records",{})
-		muted=config.get_value("arcade","mute",false)
-		modes=config.get_value("arcade","modes",modes)
-		if config.get_value("arcade","rules",2)<3:
-			modes[4]=[2,5,8][modes[4]] if records.has("4/"+str(modes[4])) else 0
-	while modes.size()<GAMES.size():modes.append(0)
+	if is_web and not test:
+		var link=get_node_or_null("/root/JmLink")
+		if link and link.bridge:
+			notebook=link
+			if not notebook.prepare(self):
+				blocked=true
+				set_process(false)
+				set_process_input(false)
+				notebook.bridge.stop("수첩의 저장 형식을 확인해 주세요. 기존 기록은 변경하지 않았습니다.")
+				return
+	load_scores(score_path)
 	for i in 4:
 		var voice=AudioStreamPlayer.new()
 		add_child(voice)
 		voices.append(voice)
-	account.setup(test,records)
+	account.setup(test,records,notebook==null)
+	if notebook:notebook.load_game()
 	lobby.setup(self,account)
+	if notebook:notebook.launch()
 	var window=get_window()
 	if not test and not is_web and not OS.has_feature("mobile") and DisplayServer.get_name()!="headless" and window.mode==Window.MODE_WINDOWED:
 		var usable=DisplayServer.screen_get_usable_rect(window.current_screen)
@@ -222,14 +230,25 @@ func toggle_fullscreen():
 		previous_mode=window.mode
 		window.mode=Window.MODE_FULLSCREEN
 
-func save():
+func load_scores(path):
+	var config=ConfigFile.new()
+	if not test and config.load(path)==OK:
+		records=config.get_value("arcade","records",{})
+		muted=config.get_value("arcade","mute",false)
+		modes=config.get_value("arcade","modes",modes)
+		if config.get_value("arcade","rules",2)<3:
+			modes[4]=[2,5,8][modes[4]] if records.has("4/"+str(modes[4])) else 0
+	while modes.size()<GAMES.size():modes.append(0)
+
+func save(sync=true):
 	if test:return
 	var config=ConfigFile.new()
 	config.set_value("arcade","records",records)
 	config.set_value("arcade","mute",muted)
 	config.set_value("arcade","modes",modes)
 	config.set_value("arcade","rules",3)
-	config.save("user://scores.cfg")
+	config.save(score_path)
+	if notebook and sync:account.save()
 
 func _exit_tree():
 	for voice in voices:
@@ -444,6 +463,11 @@ func _process(dt):
 	queue_redraw()
 
 func _input(e):
+	if notebook and notebook.choosing:
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:notebook.select_legacy(to_local(e.position))
+		elif e is InputEventScreenTouch and e.pressed:notebook.select_legacy(to_local(e.position))
+		elif e is InputEventKey and e.pressed and e.keycode==KEY_ENTER:notebook.select_legacy(Vector2(160,340))
+		return
 	if e is InputEventKey and not e.echo:
 		var k=e.keycode
 		if e.pressed:
@@ -631,6 +655,10 @@ func symbol(p,i,r):
 		box(p.x-r*.28,p.y-r,.56*r,2*r,c)
 
 func _draw():
+	if blocked:return
+	if notebook and notebook.choosing:
+		notebook.draw_choice()
+		return
 	if is_web and state!=web_screen:
 		web_screen=state
 		print("GOLMOK_SCREEN ",state," ",id)

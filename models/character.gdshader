@@ -6,6 +6,8 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform int part = 0; // 0..3 dyes, 4 solid accessories, 5 vertex-painted backpack
 uniform bool custom_tint = false;
 uniform float belt_offset = 0.0;
+uniform vec4 belt_line : source_color = vec4(0.0);
+uniform int bars = 0;
 uniform bool retro = true;
 uniform float sheen = 0.0;
 uniform int cut = 0; // 1 ringer tee, 2 jersey, 3 leggings, 4 basketball shorts
@@ -101,6 +103,18 @@ void fragment() {
 	if (custom_tint && (part == 6 || part == 7)) {
 		float lightness = dot(c, vec3(0.28, 0.55, 0.17));
 		c = mix(c, dye * (0.23 + 0.92 * lightness), 0.80);
+	}
+	if (part == 9 || part == 10) {
+		float down = UV2.x;
+		float mid = part == 10 ? 0.123 : 0.155;
+		c = dye;
+		if (belt_line.a > 0.5 && abs(down - mid) < mid * 0.35) {
+			c = OUTPUT_IS_SRGB ? pow(belt_line.rgb, vec3(2.2)) : belt_line.rgb;
+		}
+		if (part == 10 && down > 0.72 && down < 0.963 && UV2.y > 0.60) {
+			float band = (0.949 - down) / 0.055;
+			c = (band >= 0.0 && band < float(bars) && fract(band) < 0.58) ? vec3(1.0) : vec3(0.009);
+		}
 	}
 	if (part == 4) { c = dye; }
 	if (part == 5) { c = sports_color(COLOR.rgb, UV, dye); }

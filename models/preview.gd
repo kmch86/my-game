@@ -139,6 +139,7 @@ func load_base(sex):
 		"Shades":[Vector3(0,eye,.009),Vector3(.145,.135,.18)]}
 
 func dress_profile(account,gear,resolution):
+	fitted.member_belt=account.belt
 	var look=account.appearance()
 	dress(account.data.sex,account.colors(),gear,account.data.retro,resolution,account.shape(),
 		look.belt_rank,look.get("hair",0),look.colors[2])

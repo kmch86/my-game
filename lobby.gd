@@ -271,7 +271,10 @@ func act(action,i):
 			d.builds[d.sex]=i
 			account.save()
 			refresh()
+		"tier_info":notice("도장 등급 %d부터 사용할 수 있어요"%account.tier_needed(i))
+		"belt_info":notice("수련 수첩에서 띠를 관리해요")
 		"belt_rank":
+			if account.member:return
 			mood.react(mood.HAPPY)
 			account.appearance().belt_rank=i
 			account.save()
@@ -509,6 +512,19 @@ func selector(y,x=92):
 func home():
 	var pad=game.layout.pad
 	label("Lv. %d"%account.level(),19,60-pad,15,TINT,-1,true)
+	if account.member:
+		var info=account.member
+		var tier=info.tier.n.left(6) if info.tier.n else "등급 %d"%info.tier.i
+		label(tier+("  ·  출석" if info.att.today else ""),170,60-pad,13,GOLD,0,true)
+		if account.belt:
+			var c=Color(account.belt.color)
+			panel(Rect2(20,93-pad,33,10),c,EDGE)
+			if account.belt.stripe:panel(Rect2(20,96-pad,33,4),Color(account.belt.stripe))
+			label(account.belt.name.left(13),60,98-pad,12,LIGHT,-1)
+		if info.bday:
+			label("생일 축하해요!",339,98-pad,13,GOLD,1,true)
+			for pos in [Vector2(295,133-pad),Vector2(70,155-pad),Vector2(265,169-pad)]:
+				for axis in [Vector2.RIGHT,Vector2.DOWN]:line([pos-axis*4,pos+axis*4],GOLD,2)
 	label("%d / 100 XP"%(account.data.xp%100),341,60-pad,12,DIM,1)
 	panel(Rect2(19,72-pad,322,5),EDGE)
 	var xp=account.data.xp%100
