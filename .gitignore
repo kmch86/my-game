@@ -1,0 +1,14 @@
+.godot/
+.import/
+.export/
+export_credentials.cfg
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+*.part
+__pycache__/
+.DS_Store
+Thumbs.db
