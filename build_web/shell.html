@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b131e">
+<title>골목 오락실 · 미니게임 40종</title>
+<link rel="icon" href="data:image/svg+xml;base64,@@ICON@@">
+<style>
+:root{color-scheme:dark;--mint:#60e3ba;--muted:#a6bdd3;--bg:#0b131e;--ink:#101824;--edge:#273749;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{background:var(--bg);margin:0;overflow:hidden;width:100%;height:100%;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);color:#eff7ff}
+header{height:52px;flex:none;display:flex;align-items:center;border-bottom:1px solid var(--edge);background:#101b29}
+nav{margin:auto;width:min(100%,1300px);display:flex;align-items:center;gap:8px;padding:0 16px}
+.brand{display:flex;align-items:center;gap:9px;margin-right:auto;font-size:17px;letter-spacing:-.5px;white-space:nowrap}
+.brand svg{width:31px;height:31px}
+button,a{font:inherit;color:inherit}
+button{border:1px solid transparent;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-size:13px;min-height:37px;min-width:38px;padding:0 11px;touch-action:manipulation}
+button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
+button:hover,button:focus-visible{color:var(--mint);background:#1d3041}
+button:focus-visible,a:focus-visible{outline:2px solid var(--mint)}
+button[hidden],[hidden]{display:none!important}
+#full{border-color:#3a5369}
+main{flex:1;display:flex;position:relative;min-height:0;align-items:center;justify-content:center;overflow:hidden}
+canvas{display:block;outline:none;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;width:100%;height:100%;max-width:210vh}
+#cover{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#183245 0%,#101d2c 41%,#0b131e 84%);text-align:center;overflow:auto}
+#cover::before{content:"";position:absolute;inset:0;background:radial-gradient(#8edac210 1.2px,transparent 1.3px);background-size:17px 17px;pointer-events:none}
+.splash{width:min(76vw,310px);position:relative;margin:15px 0}
+.badge{display:block;line-height:0}
+.badge svg{width:min(114px,24vh);height:min(114px,24vh);filter:drop-shadow(0 8px 0 #07121e)}
+h1{font-size:clamp(27px,4.6vh,41px);line-height:1.2;letter-spacing:-1.6px;margin:11px 0;color:white}
+#track{height:8px;background:#294154;margin-top:32px}
+#fill{display:block;height:100%;width:2%;background:var(--mint);transition:width .2s linear}
+#info{display:flex;justify-content:space-between;font-size:13px;margin-top:12px;color:var(--muted);gap:12px}
+#pct{color:var(--mint);font-variant-numeric:tabular-nums}
+#retry,#close{display:flex;background:var(--mint);color:var(--bg);font-weight:bold;margin:20px auto 0;width:100%;height:42px}
+dialog{width:min(400px,93vw);max-height:90dvh;overflow-y:auto;border:1px solid #3c5368;padding:24px;background:#142335;color:inherit}
+dialog::backdrop{background:#030a13cf}
+dialog h2{font-size:20px;margin:0 0 15px}
+dialog p,li{font-size:14px;color:#c2d4e5;line-height:1.6}
+ul{padding-left:19px}
+li{margin-bottom:7px}
+li::marker,a{color:var(--mint)}
+dialog small{font-size:12px;color:var(--muted)}
+@media(max-width:600px){nav{padding:0 9px;gap:4px}header{height:44px}button{padding:0 8px}.brand{font-size:15px;gap:5px}.brand svg{width:26px;height:26px}#full{border-color:transparent}nav span{display:none}}
+@media(max-height:510px){header{display:none}#track{margin-top:15px}}
+:fullscreen header{display:none}
+:fullscreen body[data-screen="paused"] header{display:flex;position:absolute;top:env(safe-area-inset-top);right:env(safe-area-inset-right);height:42px;z-index:2;border:0;background:transparent}
+:fullscreen .brand,:fullscreen #help{display:none}
+:fullscreen canvas{max-width:215vh}
+@media(prefers-reduced-motion:reduce){#fill{transition:none}}
+</style>
+</head>
+<body data-ready="0">
+<header>
+<nav aria-label="오락실 도구">
+<strong class="brand">@@LOGO@@골목 오락실</strong>
+<button id="help" aria-label="조작 안내"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M7.6 7.3a2.5 2.5 0 1 1 4 2c-1 .6-1.6 1.2-1.6 2.3M10 13.5v1.6"/></svg><span>조작 안내</span></button>
+<button id="full" aria-label="전체 화면"><svg viewBox="0 0 20 20"><path d="M3 8V3H8 M12 3h5V8 M17 12v5H12 M8 17H3V12"/></svg><span>전체 화면</span></button>
+</nav>
+</header>
+<main>
+<canvas id="canvas" width="450" height="800" tabindex="0" aria-label="골목 오락실 게임 화면" oncontextmenu="event.preventDefault()">게임을 실행하려면 WebGL 2 지원 브라우저가 필요합니다.</canvas>
+<div id="cover">
+<div class="splash">
+<div class="badge">@@LOGO@@</div>
+<h1>골목 오락실</h1>
+<div id="track"><span id="fill"></span></div>
+<div id="info" role="status"><span id="message">오락실을 여는 중</span><b id="pct">0%</b></div>
+<button id="retry" hidden>다시 시도</button>
+</div>
+</div>
+</main>
+<dialog id="guide">
+<h2>조작 안내</h2>
+<p>로비에서 미니게임 시작을 누르고 네 가지 탭에서 원하는 게임을 고르세요.</p>
+<ul>
+<li>화면을 터치하거나 마우스 왼쪽 버튼을 누른 채 움직여 조작할 수 있습니다.</li>
+<li>게임 목록에서 좌우 방향키로 탭을 바꾸고, 숫자 1~9와 0으로 게임을 선택하세요.</li>
+<li>Enter로 시작하고 P로 일시 정지하거나 다시 이어갈 수 있습니다.</li>
+<li>전체 화면은 Esc 키로 나갈 수 있습니다. 터치 화면에서는 게임을 일시 정지하고 위쪽의 전체 화면 버튼을 다시 누르세요.</li>
+<li>로비에서는 두 손가락이나 마우스 휠로 캐릭터를 확대할 수 있습니다.</li>
+</ul>
+<p>기록과 코디는 현재 브라우저에 저장됩니다. 비공개 모드나 저장 공간을 제한한 환경에서는 기록이 남지 않을 수 있습니다.</p>
+<small>Godot 4.8 · 나눔고딕 &nbsp; <a id="notice" href="NOTICES.txt" target="_blank" rel="noopener">라이선스</a></small>
+<button id="close">게임으로 돌아가기</button>
+</dialog>
+@@ENGINE@@
+@@PAYLOAD@@
+<script>
+@@BOOT@@
+</script>
+</body></html>

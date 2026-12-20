@@ -1,0 +1,140 @@
+"""Build the offline HTML and the static site from the shared Godot game."""
+import argparse
+import base64
+import gzip
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import uuid
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+GAME = HERE.parent
+ASSETS = ('index.js', 'index.wasm', 'index.pck',
+          'index.audio.worklet.js', 'index.audio.position.worklet.js')
+
+
+def encode(data):
+    return base64.b64encode(data).decode('ascii')
+
+
+def blob(src, mime):
+    return f"URL.createObjectURL(new Blob([{json.dumps(src, ensure_ascii=False)}],{{type:'{mime}'}}))"
+
+
+def offline_scripts(export, notice):
+    # These two hooks are specific to Godot 4.8's non-threaded web template.
+    js = (export / 'index.js').read_text(encoding='utf8')
+    hook = 'return fetch(file).then('
+    if js.count(hook) != 1:
+        raise ValueError('Unsupported engine fetch hook. Use Godot 4.8 stable, non-threaded.')
+    js = js.replace(hook, 'return window.golmokFile(file).then(')
+    js = js.replace('if("serviceWorker"in navigator',
+                    'if(location.protocol!=="file:"&&"serviceWorker"in navigator')
+    for kind in ('audio.position.worklet.js', 'audio.worklet.js'):
+        key = 'return ' + chr(96) + '$' + '{loadPath}.' + kind + chr(96) + ';'
+        if key not in js:
+            raise ValueError('Missing worklet in export: ' + kind)
+        content = encode((export / ('index.' + kind)).read_bytes())
+        js = js.replace(key, 'return "data:text/javascript;base64,' + content + '";')
+    if '</script' in js.lower():
+        raise ValueError('Unsafe script delimiter in engine source')
+    loader="""
+document.getElementById('notice').href=NOTICE_URL;
+window.golmokFile=async function(file){
+ const parts=Array.from(document.querySelectorAll('script[data-binary="'+file+'"]'));
+ if(!parts.length)throw new Error('Missing game data');
+ let i=0;
+ const stream=new ReadableStream({
+  pull(controller){
+   if(i>=parts.length){controller.close();return}
+   const part=parts[i++];
+   const s=part.textContent;
+   const chunk=Uint8Array.fromBase64?Uint8Array.fromBase64(s):(()=>{const raw=atob(s), buf=new Uint8Array(raw.length);for(let j=0;j<raw.length;j++)buf[j]=raw.charCodeAt(j);return buf})();
+   part.textContent='';part.remove();
+   controller.enqueue(chunk);
+  }
+ });
+ return new Response(stream.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':file.endsWith('.wasm')?'application/wasm':'application/octet-stream'}});
+};
+""".replace('NOTICE_URL',blob(notice,'text/plain;charset=utf-8')).replace('</script','<\\/script')
+    return '<script>' + js + '</script>\n<script>' + loader + '</script>'
+
+
+def assemble(export, target, version):
+    config = json.loads(re.search(r'const GODOT_CONFIG = (.*);',
+                        (export / 'index.html').read_text(encoding='utf8'))[1])
+    icon = (GAME / 'golmok.svg').read_text(encoding='utf8').strip()
+    boot = (HERE / 'boot.js').read_text(encoding='utf8').replace('@@CONFIG@@', json.dumps(config))
+    shell = (HERE / 'shell.html').read_text(encoding='utf8')
+    shell = shell.replace('@@ICON@@', encode(icon.encode())).replace('@@LOGO@@', icon).replace('@@BOOT@@', boot)
+    notice = ((GAME / 'fonts/OFL.txt').read_text(encoding='utf-8-sig') + '\n\n' +
+              (HERE / 'Notices.txt').read_text(encoding='utf-8-sig'))
+    site = target / 'Golmok-Web'
+    site.mkdir()
+    for name in ASSETS:
+        shutil.copyfile(export / name, site / name)
+    (site / 'NOTICES.txt').write_text(notice, encoding='utf8')
+    web = shell.replace('@@OFFLINE@@', 'false').replace('@@PAYLOAD@@', '')
+    (site / 'index.html').write_text(web.replace('@@ENGINE@@', '<script src="index.js"></script>'), encoding='utf8')
+    with zipfile.ZipFile(target / f'Golmok-Web-{version}.zip', 'w',
+                         compression=zipfile.ZIP_DEFLATED, compresslevel=5) as z:
+        for item in sorted(site.iterdir()):
+            z.write(item, item.name)
+    page = shell.replace('@@OFFLINE@@', 'true').replace('@@ENGINE@@', offline_scripts(export, notice))
+    head, tail = page.split('@@PAYLOAD@@')
+    if re.search(r'@@[A-Z]+@@', head + tail):
+        raise ValueError('Unresolved template token')
+    path = target / f'Golmok-{version}.html'
+    with path.open('wb') as html:
+        html.write(head.encode())
+        for name in ('index.wasm', 'index.pck'):
+            data = gzip.compress((export / name).read_bytes(), compresslevel=5, mtime=0)
+            for j in range(0, len(data), 196608):
+                chunk = encode(data[j:j+196608])
+                html.write(f'<script type="application/octet-stream" data-binary="{name}">{chunk}</script>\n'.encode())
+        html.write(tail.encode())
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--godot', default=os.getenv('GODOT', 'godot'), help='Godot 4.8 console executable')
+    args.add_argument('--out', type=Path, default=GAME.parent / 'Golmok-dist', help='Destination directory')
+    options = args.parse_args()
+    config = (GAME / 'project.godot').read_text(encoding='utf8')
+    version = re.search(r'^config/version="([0-9.]+)"', config, re.M)[1]
+    out = options.out.resolve()
+    if out == GAME or GAME in out.parents:
+        args.error('The build directory must be outside the game project.')
+    out.mkdir(parents=True, exist_ok=True)
+    # Isolate imports, avoid stale caches and publish only complete builds.
+    with tempfile.TemporaryDirectory(prefix='.golmok-', dir=out) as temp:
+        root = Path(temp)
+        game, export, target = root / 'Golmok', root / 'export', root / 'dist'
+        shutil.copytree(GAME, game, ignore=shutil.ignore_patterns('.godot', '.git', 'web', 'build_web', '.env*', 'export_credentials.cfg'))
+        export.mkdir()
+        target.mkdir()
+        subprocess.run([options.godot, '--headless', '--path', str(game),
+                        '--export-release', 'Web', str(export / 'index.html')], check=True)
+        assemble(export, target, version)
+        for src in sorted(target.rglob('*')):
+            if src.is_file():
+                dest = (GAME / 'web' / src.name if src.parent.name == 'Golmok-Web' else out / src.name)
+                dest.parent.mkdir(exist_ok=True, parents=True)
+                # Moving files out of TemporaryDirectory on Windows preserves
+                # its private ACL. Create the new file in its final directory.
+                staging = dest.with_name(f'.{dest.name}.{uuid.uuid4().hex}.part')
+                with staging.open('xb') as stream:
+                    with src.open('rb') as data:
+                        shutil.copyfileobj(data, stream)
+                os.replace(staging, dest)
+        print('Offline:', out / f'Golmok-{version}.html')
+        print('Web:', GAME / 'web')
+
+
+if __name__ == '__main__':
+    main()

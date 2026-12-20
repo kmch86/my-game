@@ -2,16 +2,219 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>게임 준비 중</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b131e">
+<title>골목 오락실 · 미니게임 40종</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMTI4IDEyOCI+CjxwYXRoIGZpbGw9IiMxMDE4MjQiIGQ9Ik0xMiA0aDEwNHY4aDh2MTA0aC04djhIMTJ2LThINFYxMmg4eiIvPgo8cGF0aCBmaWxsPSIjMjk3MDYwIiBkPSJNMTIgMzZoMTA0djY4SDEyeiIvPgo8cGF0aCBmaWxsPSIjNjBlM2JhIiBkPSJNMTIgMjhoMTA0djY4SDEyeiIvPgo8cGF0aCBmaWxsPSIjMTQyNzM4IiBkPSJNMjAgMzZoODh2NTJIMjB6Ii8+CjxwYXRoIGZpbGw9IiNlYmZiZmYiIGQ9Ik0zNyA0NmgxMHYxMWgxMXYxMEg0N3YxMUgzN1Y2N0gyNlY1N2gxMXoiLz4KPGNpcmNsZSBjeD0iNzgiIGN5PSI2OSIgcj0iNyIgZmlsbD0iI2ZmZDA2OSIvPgo8Y2lyY2xlIGN4PSI5NCIgY3k9IjU1IiByPSI3IiBmaWxsPSIjZmY3Mjg2Ii8+Cjwvc3ZnPg==">
 <style>
-html,body{height:100%;margin:0}
-body{display:flex;align-items:center;justify-content:center;background:#0f1420;color:#e8ecf3;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400;text-align:center}
-h1{font-size:22px;font-weight:500;margin:0 0 8px}
-p{margin:0;font-size:15px;color:#9aa4b5}
+:root{color-scheme:dark;--mint:#60e3ba;--muted:#a6bdd3;--bg:#0b131e;--ink:#101824;--edge:#273749;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{background:var(--bg);margin:0;overflow:hidden;width:100%;height:100%;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);color:#eff7ff}
+header{height:52px;flex:none;display:flex;align-items:center;border-bottom:1px solid var(--edge);background:#101b29}
+nav{margin:auto;width:min(100%,1300px);display:flex;align-items:center;gap:8px;padding:0 16px}
+.brand{display:flex;align-items:center;gap:9px;margin-right:auto;font-size:17px;letter-spacing:-.5px;white-space:nowrap}
+.brand svg{width:31px;height:31px}
+button,a{font:inherit;color:inherit}
+button{border:1px solid transparent;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-size:13px;min-height:37px;min-width:38px;padding:0 11px;touch-action:manipulation}
+button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
+button:hover,button:focus-visible{color:var(--mint);background:#1d3041}
+button:focus-visible,a:focus-visible{outline:2px solid var(--mint)}
+button[hidden],[hidden]{display:none!important}
+#full{border-color:#3a5369}
+main{flex:1;display:flex;position:relative;min-height:0;align-items:center;justify-content:center;overflow:hidden}
+canvas{display:block;outline:none;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;width:100%;height:100%;max-width:210vh}
+#cover{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#183245 0%,#101d2c 41%,#0b131e 84%);text-align:center;overflow:auto}
+#cover::before{content:"";position:absolute;inset:0;background:radial-gradient(#8edac210 1.2px,transparent 1.3px);background-size:17px 17px;pointer-events:none}
+.splash{width:min(76vw,310px);position:relative;margin:15px 0}
+.badge{display:block;line-height:0}
+.badge svg{width:min(114px,24vh);height:min(114px,24vh);filter:drop-shadow(0 8px 0 #07121e)}
+h1{font-size:clamp(27px,4.6vh,41px);line-height:1.2;letter-spacing:-1.6px;margin:11px 0;color:white}
+#track{height:8px;background:#294154;margin-top:32px}
+#fill{display:block;height:100%;width:2%;background:var(--mint);transition:width .2s linear}
+#info{display:flex;justify-content:space-between;font-size:13px;margin-top:12px;color:var(--muted);gap:12px}
+#pct{color:var(--mint);font-variant-numeric:tabular-nums}
+#retry,#close{display:flex;background:var(--mint);color:var(--bg);font-weight:bold;margin:20px auto 0;width:100%;height:42px}
+dialog{width:min(400px,93vw);max-height:90dvh;overflow-y:auto;border:1px solid #3c5368;padding:24px;background:#142335;color:inherit}
+dialog::backdrop{background:#030a13cf}
+dialog h2{font-size:20px;margin:0 0 15px}
+dialog p,li{font-size:14px;color:#c2d4e5;line-height:1.6}
+ul{padding-left:19px}
+li{margin-bottom:7px}
+li::marker,a{color:var(--mint)}
+dialog small{font-size:12px;color:var(--muted)}
+@media(max-width:600px){nav{padding:0 9px;gap:4px}header{height:44px}button{padding:0 8px}.brand{font-size:15px;gap:5px}.brand svg{width:26px;height:26px}#full{border-color:transparent}nav span{display:none}}
+@media(max-height:510px){header{display:none}#track{margin-top:15px}}
+:fullscreen header{display:none}
+:fullscreen body[data-screen="paused"] header{display:flex;position:absolute;top:env(safe-area-inset-top);right:env(safe-area-inset-right);height:42px;z-index:2;border:0;background:transparent}
+:fullscreen .brand,:fullscreen #help{display:none}
+:fullscreen canvas{max-width:215vh}
+@media(prefers-reduced-motion:reduce){#fill{transition:none}}
 </style>
 </head>
-<body>
-<div><h1>게임 준비 중이에요</h1><p>곧 이 자리에서 게임을 할 수 있어요.</p></div>
-</body>
-</html>
+<body data-ready="0">
+<header>
+<nav aria-label="오락실 도구">
+<strong class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<path fill="#101824" d="M12 4h104v8h8v104h-8v8H12v-8H4V12h8z"/>
+<path fill="#297060" d="M12 36h104v68H12z"/>
+<path fill="#60e3ba" d="M12 28h104v68H12z"/>
+<path fill="#142738" d="M20 36h88v52H20z"/>
+<path fill="#ebfbff" d="M37 46h10v11h11v10H47v11H37V67H26V57h11z"/>
+<circle cx="78" cy="69" r="7" fill="#ffd069"/>
+<circle cx="94" cy="55" r="7" fill="#ff7286"/>
+</svg>골목 오락실</strong>
+<button id="help" aria-label="조작 안내"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M7.6 7.3a2.5 2.5 0 1 1 4 2c-1 .6-1.6 1.2-1.6 2.3M10 13.5v1.6"/></svg><span>조작 안내</span></button>
+<button id="full" aria-label="전체 화면"><svg viewBox="0 0 20 20"><path d="M3 8V3H8 M12 3h5V8 M17 12v5H12 M8 17H3V12"/></svg><span>전체 화면</span></button>
+</nav>
+</header>
+<main>
+<canvas id="canvas" width="450" height="800" tabindex="0" aria-label="골목 오락실 게임 화면" oncontextmenu="event.preventDefault()">게임을 실행하려면 WebGL 2 지원 브라우저가 필요합니다.</canvas>
+<div id="cover">
+<div class="splash">
+<div class="badge"><svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<path fill="#101824" d="M12 4h104v8h8v104h-8v8H12v-8H4V12h8z"/>
+<path fill="#297060" d="M12 36h104v68H12z"/>
+<path fill="#60e3ba" d="M12 28h104v68H12z"/>
+<path fill="#142738" d="M20 36h88v52H20z"/>
+<path fill="#ebfbff" d="M37 46h10v11h11v10H47v11H37V67H26V57h11z"/>
+<circle cx="78" cy="69" r="7" fill="#ffd069"/>
+<circle cx="94" cy="55" r="7" fill="#ff7286"/>
+</svg></div>
+<h1>골목 오락실</h1>
+<div id="track"><span id="fill"></span></div>
+<div id="info" role="status"><span id="message">오락실을 여는 중</span><b id="pct">0%</b></div>
+<button id="retry" hidden>다시 시도</button>
+</div>
+</div>
+</main>
+<dialog id="guide">
+<h2>조작 안내</h2>
+<p>로비에서 미니게임 시작을 누르고 네 가지 탭에서 원하는 게임을 고르세요.</p>
+<ul>
+<li>화면을 터치하거나 마우스 왼쪽 버튼을 누른 채 움직여 조작할 수 있습니다.</li>
+<li>게임 목록에서 좌우 방향키로 탭을 바꾸고, 숫자 1~9와 0으로 게임을 선택하세요.</li>
+<li>Enter로 시작하고 P로 일시 정지하거나 다시 이어갈 수 있습니다.</li>
+<li>전체 화면은 Esc 키로 나갈 수 있습니다. 터치 화면에서는 게임을 일시 정지하고 위쪽의 전체 화면 버튼을 다시 누르세요.</li>
+<li>로비에서는 두 손가락이나 마우스 휠로 캐릭터를 확대할 수 있습니다.</li>
+</ul>
+<p>기록과 코디는 현재 브라우저에 저장됩니다. 비공개 모드나 저장 공간을 제한한 환경에서는 기록이 남지 않을 수 있습니다.</p>
+<small>Godot 4.8 · 나눔고딕 &nbsp; <a id="notice" href="NOTICES.txt" target="_blank" rel="noopener">라이선스</a></small>
+<button id="close">게임으로 돌아가기</button>
+</dialog>
+<script src="index.js"></script>
+
+<script>
+(() => {
+'use strict';
+const byId = name=>document.getElementById(name);
+const canvas=byId('canvas'), stage=byId('cover'), guide=byId('guide');
+const offline=false;
+const config={"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 45543764, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+let currentScreen='', engine, watchdog, nextFrame=0;
+const fit=()=>{
+    const r=canvas.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    const dpr=Math.min(window.devicePixelRatio||1,3,2560/Math.max(r.width,r.height),Math.sqrt(3200000/(r.width*r.height)));
+    const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+};
+const resize=()=>{cancelAnimationFrame(nextFrame);nextFrame=requestAnimationFrame(fit)};
+fit();
+new ResizeObserver(resize).observe(canvas);
+window.addEventListener('resize',resize);
+window.visualViewport?.addEventListener('resize',resize);
+const full=byId('full');
+if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen)full.hidden=true;
+const toggleFullscreen=async()=>{
+    try{
+        if(document.fullscreenElement)await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+    }catch(e){console.warn(e)}
+    canvas.focus({preventScroll:true});
+};
+full.addEventListener('click',toggleFullscreen);
+document.addEventListener('fullscreenchange',()=>{
+    const label=document.fullscreenElement?'전체 화면 종료':'전체 화면';
+    full.setAttribute('aria-label',label);
+    full.querySelector('span').textContent=label;
+    resize();canvas.focus({preventScroll:true});
+});
+window.addEventListener('keydown',e=>{
+    if(e.code==='F11'&&!full.hidden&&!guide.open){
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if(!e.repeat)toggleFullscreen();
+    }
+},true);
+canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
+const pause=()=>{
+    if(currentScreen!=='play')return;
+    for(const type of ['keydown','keyup'])canvas.dispatchEvent(new KeyboardEvent(type,{code:'KeyP',key:'p',keyCode:80,bubbles:true,cancelable:true}));
+};
+// Store the canvas as the native dialog's return target, including on Escape.
+const focusGame=()=>canvas.focus({preventScroll:true});
+byId('help').onclick=()=>{focusGame();pause();guide.showModal()};
+byId('close').onclick=()=>{guide.close();focusGame()};
+guide.onclose=()=>{if(!guide.open)focusGame()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else resize()});
+byId('retry').onclick=()=>location.reload();
+const progress=(percent,label)=>{
+    if(document.body.dataset.ready!=='0')return;
+    byId('fill').style.width=percent+'%';
+    byId('pct').textContent=percent+'%';
+    byId('message').textContent=label;
+};
+const fail=(message,e)=>{
+    clearTimeout(watchdog);
+    document.body.dataset.ready='error';
+    stage.hidden=false;
+    byId('pct').hidden=true;
+    byId('track').hidden=true;
+    byId('message').textContent=message;
+    byId('retry').hidden=false;
+    if(e)console.error(e);
+};
+const ready=()=>{
+    clearTimeout(watchdog);
+    progress(100,'준비 완료');
+    stage.hidden=true;
+    document.body.dataset.ready='1';
+    if(!guide.open)canvas.focus({preventScroll:true});
+};
+const onPrint=(...args)=>{
+    const s=args.join(' ');
+    if(s.startsWith('GOLMOK_SCREEN ')){
+        const [name,id]=s.slice(14).trim().split(' ');
+        currentScreen=name;
+        document.body.dataset.screen=currentScreen;
+        document.body.dataset.game=id;
+    }else if(s.includes('GOLMOK_READY'))ready();
+    else console.log(...args);
+};
+function begin(){
+    if(!offline&&location.protocol==='file:')return fail('이 폴더는 웹 서버용입니다. 오프라인에서는 단일 HTML 파일을 열어 주세요.');
+    if(typeof Engine==='undefined')return fail('게임 엔진을 불러오지 못했습니다. 파일과 연결 상태를 확인해 주세요.');
+    if(offline&&typeof DecompressionStream==='undefined')return fail('압축 해제를 지원하는 최신 브라우저로 열어 주세요.');
+    const missing=Engine.getMissingFeatures({threads:false});
+    if(missing.length)return fail('이 브라우저에서 WebGL 2 또는 필수 기능을 사용할 수 없습니다. 그래픽 가속을 켜고 다시 열어 주세요.');
+    progress(2,'40가지 게임을 불러오는 중');
+    const reset=()=>{clearTimeout(watchdog);if(document.body.dataset.ready==='0')watchdog=setTimeout(()=>fail('로딩이 오래 걸리고 있습니다. 파일 또는 인터넷 연결을 확인해 주세요.'),120000)};
+    reset();
+    engine=new Engine({...config,canvas,locale:'ko',canvasResizePolicy:0,focusCanvasOnStart:true,
+        onExit:()=>fail('게임이 종료되었습니다.'),
+        onPrint,
+        onPrintError:(...args)=>console.error(...args),
+        onProgress:(n,total)=>{
+            reset();
+            if(total>0)progress(Math.min(98,Math.max(2,Math.round(n/total*98))),n>=total?'캐릭터와 로비를 준비하는 중':'40가지 게임을 불러오는 중');
+        }
+    });
+    engine.startGame().catch(e=>fail('게임 파일을 열지 못했습니다. 새로고침 후 다시 시도해 주세요.',e));
+}
+try{begin()}catch(e){fail('브라우저에서 게임을 시작할 수 없습니다. 최신 브라우저로 다시 열어 주세요.',e)}
+})();
+
+</script>
+</body></html>
