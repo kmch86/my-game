@@ -29,6 +29,7 @@ var face
 var camera
 var pack
 var motion
+var performance
 var hair_motion
 var game_seconds=-1.
 var sports
@@ -78,6 +79,7 @@ func load_base(sex):
 	add_child(model)
 	skeleton=model.find_child("Skeleton3D")
 	motion=Motion.new(skeleton,model.find_child("Body"))
+	performance=preload("res://models/performance.gd").new(motion,sex)
 	head_rest_inverse=skeleton.get_bone_global_rest(motion.bones["Head"]).affine_inverse()
 	hair_motion=preload("res://models/hair_motion.gd").new()
 	hair_motion.setup(skeleton,model.find_child("Hair*",true,false))
@@ -210,11 +212,15 @@ func screen_rect(foot:Vector2,h:float):
 	var w=h*float(size.x)/size.y
 	return Rect2(foot-Vector2(w*.5,h*(.5+camera.position.y/camera.size)),Vector2(w,h))
 
+func joint(key,rect):
+	var point=skeleton.global_transform*skeleton.get_bone_global_pose(motion.bones[key]).origin
+	return rect.position+rect.size*camera.unproject_position(point)/Vector2(size)
+
 func grip(suffix,rect):
 	var pixel=camera.unproject_position(motion.palm(suffix))
 	return rect.position+rect.size*pixel/Vector2(size)
 
-func animate(dt,physics_dt=-1.):
+func animate(dt,physics_dt=-1.,lobby_idle=null):
 	if game_seconds>=0.:
 		hair_motion.active=false
 		game_seconds=-1.
@@ -223,7 +229,8 @@ func animate(dt,physics_dt=-1.):
 	model.rotation.y=turn
 	model.position=Vector3.ZERO
 	# Both tracks start on Blender frame 1 at 20 fps, with frame 161 closing the loop.
-	player.seek(age+.05,true)
+	if lobby_idle==null:player.seek(age+.05,true)
+	else:performance.lobby(self,dt,lobby_idle)
 	sync_items(dt if physics_dt<0. else physics_dt)
 
 func sync_items(dt,lift=0.,wind=0.):

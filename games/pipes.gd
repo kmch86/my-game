@@ -55,7 +55,9 @@ func down(p):
 	rotate(i)
 	score+=1
 	sound(450+20*wet.size())
+	var reached=wet.size()
 	if flow():finish("물길 완성!",time<=60)
+	elif wet.size()>reached:face.react(face.CONTENT,.45)
 func step(_dt):
 	status="누수 %d곳"%leaks.size()
 	course="연습 모드" if time>60 else "남은 시간 %.1f초"%(60-time)

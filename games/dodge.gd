@@ -15,6 +15,7 @@ func drag(p,_d):target=clampf(p.x,24,336)
 func pose():
 	var now=pose_time()
 	action.lateral(now,x,85.)
+	action.stumble(now,face,ui.show_impact)
 	ui.lobby.view.pose_ready(now)
 func key(k):
 	if k in [KEY_LEFT,KEY_RIGHT]:target=clampf(target+(56 if k==KEY_RIGHT else -56),24,336)

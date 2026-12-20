@@ -17,6 +17,7 @@ func down(p):
 	if shown.size()<2:return
 	tie+=1
 	if cards[i]!=cards[shown[0]]:
+		face.react(face.WORRIED,.4)
 		hide=time+.7
 		return
 	for j in shown:done[j]=true

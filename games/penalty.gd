@@ -8,6 +8,9 @@ var kick=null
 var selected=-1
 var reset=0.
 var blocked=false
+var plant_at=0.
+var contact=Vector2.ZERO
+var gloves=Vector2.ZERO
 const BALL=Vector2(180,478)
 func setup():
 	hint="공에서 골대까지 밀어 슛하세요"
@@ -15,6 +18,7 @@ func setup():
 func choose():
 	chosen=rng.randi_range(0,5)
 	selected=-1
+	contact=Vector2.ZERO
 	kick=null
 	hint="공에서 골대까지 밀어 슛하세요" if attack else "상대가 기우는 쪽을 보고 방어할 칸을 터치"
 func points():return "%d : %d"%[score,cpu]
@@ -27,7 +31,9 @@ func pick(p):
 func down(p):
 	if selected>=0:return
 	if attack:
-		if p.distance_to(BALL)<84:kick=p
+		if p.distance_to(BALL)<84:
+			kick=p
+			plant_at=time
 	elif pick(p)>=0:shoot(pick(p))
 func cancel():kick=null
 func up(p):
@@ -58,6 +64,47 @@ func step(_dt):
 		choose()
 	course=("공격" if attack else "수비")+"   ·   선방 %d회"%saves
 	status="연장 %d / 3"%(rounds-4) if rounds>=5 else "%d / 5회"%(rounds+1)
+func shot_age():return maxf(0.,time-reset+.95)
+
+func pose():
+	var v=ui.lobby.view
+	var age=shot_age()
+	if attack:
+		v.model.rotation.y=.76
+		v.camera.size=2.08
+		v.camera.position.x=.13
+		if selected<0:
+			action.perform(&"Kick_Plant",0. if kick==null else (time-plant_at)*95.)
+		else:
+			var marker=action.marker(&"Kick_Shoot","contact_R")
+			action.perform(&"Kick_Shoot",marker+age*60.,face)
+	else:
+		v.model.rotation.y=0.
+		v.camera.size=2.57
+		v.camera.position.x=0.
+		action.perform(&"Keeper_Ready",time*60.)
+		if selected>=0:
+			var key=[&"Keeper_L",&"Keeper_Center",&"Keeper_R"][selected%3]
+			var frame=age*action.marker(key,"save")/.29
+			action.perform(key,frame,face,1.-smoothstep(.79,.95,age))
+	v.pose_ready(time)
+	if attack and selected>=0 and contact==Vector2.ZERO:
+		var anchor=v.screen_rect(Vector2.ZERO,125.)
+		contact=BALL-Vector2(14.,-5.)-v.joint("Toes.R",anchor)
+
+func keeper_position(t):
+	var target=zone(selected).get_center()
+	var center=Vector2(180,325)
+	var blend=smoothstep(0.,.29,t)*(1.-smoothstep(.77,.95,t))
+	var v=ui.lobby.view
+	var rect=v.screen_rect(Vector2.ZERO,126.)
+	var hands=(v.grip(".L",rect)+v.grip(".R",rect))*.5
+	var where=center.lerp(target-hands,blend)
+	if selected%3!=1 and t>.29:
+		where.y=lerpf(where.y,346.,smoothstep(.29,.63,t)*(1.-smoothstep(.77,.95,t)))
+	gloves=where+hands
+	return where
+
 func paint():
 	label("공격" if attack else "수비",180,126,20,ACCENT)
 	for i in 6:
@@ -66,17 +113,28 @@ func paint():
 		ui.draw_rect(r,FAINT,false,2)
 		for j in 4:box(r.position.x+21*(j+1),r.position.y+3,1,82,LIT)
 	var p=BALL
+	if attack:
+		actor(BALL+Vector2(-26,15) if contact==Vector2.ZERO else contact,125)
+	elif selected<0:actor(Vector2(180,325),126)
 	if selected>=0:
-		var f=clampf((time-reset+.95)/.29,0,1)
+		var t=shot_age()
+		var f=clampf(t/.29,0,1)
 		p=BALL.lerp(zone(selected if attack else chosen).get_center(),f)
-		actor(zone(chosen if attack else selected).get_center()+Vector2.DOWN*38,90)
+		if attack:
+			var defense=Vector2(180,265).lerp(zone(chosen).get_center(),smoothstep(0.,.29,t))
+			line(defense-Vector2(24,0),defense+Vector2(24,0),BLUE,8)
+			disk(defense-Vector2(0,14),10,BLUE)
+			box(defense.x-8,defense.y-4,16,26,BLUE)
+		else:
+			actor(keeper_position(t),126)
+			if blocked and t>=.29:p=gloves
 	elif not attack:
 		var v=Vector2((chosen%3-1)*25,-27 if chosen<3 else 10)
 		var q=Vector2(180,429)
 		line(q,q+v+Vector2.UP*31,MINT,9)
 		head(q+v+Vector2.UP*31,18)
 		arrow(q+Vector2(0,17),q+Vector2(v.x*1.5,17+(-20 if chosen<3 else 20)),SUN)
-	else:actor(BALL+Vector2(-33,15),113)
-	disk(p,17,PAPER)
-	disk(p,7,INK)
+	var radius=17. if selected<0 else lerpf(17.,10.,smoothstep(0.,.29,shot_age()))
+	disk(p,radius,PAPER)
+	disk(p,radius*.40,INK)
 	notice(538)

@@ -86,6 +86,7 @@ const GUIDE = [
 	["흰 공에서 뒤로 당겼다가 놓으세요.","10타 안에 1번부터 차례대로 넣으세요.","흰 공이 빠지면 해당 타는 취소돼요."]]
 const MODES = {24:["4 × 4","6 × 6"],25:["5 × 5","10 × 10","15 × 15"],26:["기본 · 9 × 9","도전 · 13 × 13"],27:["5 × 5","분기 · 6 × 6"],4:["1회","2회","3회","5회","7회","10회","15회","20회","25회"],5:["기본 · 4→5종","도전 · 5→6종"]}
 const DisplayUI=preload("res://arcade_display.gd")
+const HandProps=preload("res://models/hand_props.gd")
 const Palette=preload("res://ui_palette.gd")
 const BG=Palette.BACKGROUND
 const PANEL=Palette.PANEL
@@ -297,7 +298,8 @@ func prepare_portrait():
 		portrait.expression=lobby.mood
 	# Use the equipped look, even when starting directly from a wardrobe preview.
 	var d=account.data
-	portrait.dress_profile(account,account.worn(),Vector2i(160,160))
+	portrait.dress_profile(account,account.worn(),Vector2i(256,256))
+	portrait.performance.reset_track()
 	var span=2.01/(5.3 if d.sex else 4.95)
 	var height=1.46 if d.sex else 1.555
 	if portrait.fitted.style_id!=0 and portrait.fitted.hair.visible:
@@ -309,10 +311,12 @@ func prepare_portrait():
 	portrait.center_portrait()
 
 func start():
+	var retry=state in ["over","paused"]
 	fx.clear()
 	lobby.mood.reset(lobby.mood.ALERT if id in [1,6,7,9] else lobby.mood.NEUTRAL)
 	prepare_portrait()
 	portrait.age=0.
+	portrait.performance.start(id,lobby.mood,retry)
 	state="play"
 	game=GAMES[id].new()
 	game.init(self,modes[id])
@@ -337,6 +341,7 @@ func finish(why,values,valid):
 	lobby.mood.result(id,game,valid,best and not previous.is_empty())
 	if best and previous.is_empty() and game.score>0:lobby.mood.rest=lobby.mood.CONTENT
 	show_impact=game.action!=null and game.time-game.action.hit_at<.06
+	portrait.performance.results(id,game,best,valid)
 	state="over"
 	wait=0.35
 	active=-1
@@ -428,14 +433,14 @@ func _process(dt):
 		if not fx.is_empty():update_effects(dt)
 	if portrait and state in ["play","over","ready"]:
 		lobby.mood.tick(minf(dt,.1))
-		if state=="play":
-			portrait.age=fmod(game.time,8.)
-			portrait.animate(0.,dt)
-			if id in ACTOR_GAMES:game.pose()
-		else:
+		if state=="ready":
 			portrait.animate(minf(dt,.1))
-			if show_impact:game.pose()
-		portrait.center_portrait()
+			portrait.center_portrait()
+		else:
+			if (state=="play" or show_impact) and id in ACTOR_GAMES:game.pose()
+			if show_impact:
+				portrait.sync_items(dt)
+			else:portrait.performance.update(portrait,id,game,minf(dt,.1),state=="over")
 	queue_redraw()
 
 func _input(e):
@@ -663,7 +668,7 @@ func _draw():
 		box(-inset,-layout.pad,360+2*inset,84+layout.pad,PANEL)
 		box(-inset,576,360+2*inset,64+layout.pad,PANEL)
 		draw_set_transform(Vector2(0,layout.hud_offset()))
-		draw_texture_rect(portrait.get_texture(),Rect2(4,6,72,72),false)
+		HandProps.draw(self,Rect2(4,6,72,72))
 		txt(NAMES[id],83,23,16,TEXT,-1,true)
 		if game.lives>0:
 			for i in 3:draw_circle(Vector2(240+i*17,24),6,RED if i<game.lives else SOFT)

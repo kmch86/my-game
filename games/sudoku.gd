@@ -39,7 +39,8 @@ func down(p):
 				finish("모든 숫자를 맞혔어요",time<=300)
 				return
 			if 0 not in grid:flash("숫자를 확인하세요",false)
-		sound(480+j*60)
+			sound(480+j*60)
+			if 0 in grid:face.react(face.CONTENT,.4)
 func step(_dt):
 	course="연습 모드" if time>300 else "남은 시간 %.0f초   ·   수정 %d회"%[300-time,tie]
 	status="메모 중" if pencil else "빈칸 %d개"%grid.count(0)

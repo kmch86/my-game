@@ -16,6 +16,7 @@ func setup():
 func down(p):
 	if not flying and time>=reset_at and p.distance_to(pos)<58:
 		aiming=true
+		gestures.prepare(&"Hoop_Load",&"Hoop_Shoot","release")
 		drag(p,Vector2.ZERO)
 func drag(p,_d):
 	if aiming:vel=(START-p).limit_length(124)*6.4
@@ -23,12 +24,17 @@ func up(p):
 	if not aiming:return
 	drag(p,Vector2.ZERO)
 	aiming=false
-	if vel.y>=-100:return
+	if vel.y>=-100:
+		drop_aim()
+		return
+	gestures.strike(&"Hoop_Shoot","release")
 	flying=true
 	fired+=1
 	made=false
 	sound(443)
-func cancel():aiming=false
+func cancel():
+	aiming=false
+	drop_aim()
 func cross():
 	if made:return
 	made=true

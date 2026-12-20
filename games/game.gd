@@ -2,6 +2,7 @@ extends RefCounted
 var ui
 var face
 var action
+var gestures
 var rng = RandomNumberGenerator.new()
 var score = 0
 var time = 0.0
@@ -14,10 +15,14 @@ var course = ""
 func init(root, mode):
 	ui = root
 	face = root.lobby.mood
+	if root.portrait:gestures=root.portrait.performance
 	level = mode
 	rng.seed = 413781 + mode * 741
 	setup()
 
+func drop_aim():
+	if gestures and (gestures.stop>=0 or gestures.key in [&"Bow_Aim",&"Bow_Draw",&"Hoop_Load",&"Bowl_Back",&"Pool_Aim"]):
+		gestures.play(&"")
 func setup(): pass
 func step(_dt): pass
 func down(_p): pass

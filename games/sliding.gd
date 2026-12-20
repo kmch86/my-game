@@ -33,6 +33,7 @@ func down(p):
 	shift(i)
 	tie+=1
 	sound(510)
+	if tie%4==1:face.react(face.CONTENT,.35)
 	if tiles==SOLVED:
 		ui.account.data.gallery|=1
 		finish("그림 완성!",time-start<=180)

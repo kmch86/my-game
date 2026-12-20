@@ -65,6 +65,7 @@ func pose():
 	var v=ui.lobby.view
 	var t=clampf((time-flight)/AIR,0,1) if phase=="air" else 0.
 	var h=4*t*(1-t)*77
+	v.camera.position.x=.16*smoothstep(.52,.78,t) if phase=="air" else (.16 if phase=="rest" else 0.)
 	match phase:
 		"run":action.sprint(distance/104.)
 		"air":action.leap(distance/104.,time-flight,t,true)

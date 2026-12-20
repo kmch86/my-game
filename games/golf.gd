@@ -19,15 +19,21 @@ func result():return [score,clock_ms()]
 func down(p):
 	if time<lock or vel!=Vector2.ZERO or p.distance_to(pos)>58:return
 	aim=true
+	gestures.prepare(&"Golf_Putt",&"","impact")
 	drag(p,Vector2.ZERO)
 func drag(p,_d):
 	if aim:pull=(pos-p).limit_length(116)
-func cancel():aim=false
+func cancel():
+	aim=false
+	drop_aim()
 func up(p):
 	if not aim:return
 	drag(p,Vector2.ZERO)
 	aim=false
-	if pull.length()<5:return
+	if pull.length()<5:
+		drop_aim()
+		return
+	gestures.strike(&"Golf_Putt","impact")
 	vel=pull*5.7
 	shots+=1
 	sound(425)

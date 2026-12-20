@@ -182,6 +182,7 @@ func pose():
 		var left=(sqrt(maxf(0.,vy*vy+3200.*(FLOOR_Y-foot)))-vy)/1600.
 		action.leap(cycle(),t,clampf(t/maxf(t+left,.001),0.,1.))
 	action.recoil(now)
+	action.stumble(now,face,ui.show_impact)
 	# The jump is drawn by moving the whole viewport. Scale its exaggerated
 	# arcade height down for the hair simulation and include running airflow.
 	view.pose_ready(now,(FLOOR_Y-foot)*.0046,4.8*pow(speed/START_SPEED,2.))

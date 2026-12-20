@@ -12,6 +12,7 @@ func setup():
 	hint="찌가 잠기면 누르세요   ·   누르면 감기"
 	cast()
 func cast():
+	if hooked and gestures:gestures.play(&"")
 	hooked=false
 	held=false
 	tension=50.
@@ -23,6 +24,8 @@ func down(_p):
 	if hooked:held=true
 	elif time>=bite and time<=bite+.7:
 		hooked=true
+		gestures.strike(&"Fish_Hook","hook")
+		gestures.then(&"Fish_Reel")
 		held=true
 		sound(920)
 func up(_p):held=false
@@ -50,7 +53,11 @@ func step(dt):
 		elif lost>=.5:
 			flash("줄이 풀렸어요",false)
 			cast()
-	elif time>bite+.7:cast()
+	elif time>bite+.7:
+		drop_aim()
+		cast()
+	elif time>=bite and gestures.key!=&"Fish_Hook":
+		gestures.prepare(&"Fish_Hook",&"","hook")
 	course="초록 구간 누적 %.1f / 3초"%stable if hooked else "입질을 기다리세요"
 func paint():
 	box(0,266,360,310,Color("293439"))

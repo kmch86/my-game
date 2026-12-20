@@ -58,6 +58,7 @@ func up(p):
 		return
 	reveal(i)
 	sound(490)
+	face.react(face.CONTENT,.35)
 	if opened.size()==71:finish("탐사 성공!")
 func paint():
 	countdown(180,time)

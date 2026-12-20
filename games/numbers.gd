@@ -16,6 +16,7 @@ func down(p):
 		miss(at(i),0)
 		return
 	sound(440+target*25)
+	if target%4==0:face.react(face.CONTENT,.4)
 	target+=1
 	if target==17:
 		if round_id==3:

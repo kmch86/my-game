@@ -26,8 +26,12 @@ var idle=0.
 var glance=0
 var taps=0
 var tap_window=0.
+var authored=false
+var signal_id=0
+var signal_face=0
 
 func reset(base=NEUTRAL):
+	authored=false
 	rest=base
 	reaction=NEUTRAL
 	start=base
@@ -40,6 +44,8 @@ func reset(base=NEUTRAL):
 	sample()
 
 func react(id,seconds=.75,importance=1):
+	signal_id+=1
+	signal_face=id
 	idle=0.
 	if hold>0. and importance<priority:return
 	if hold>0. and importance==priority:
@@ -82,6 +88,9 @@ func lobby_tick(dt,home):
 	tick(dt)
 
 func tick(dt):
+	if authored:
+		authored=false
+		sample()
 	var target=reaction if hold>0. else rest
 	if progress>=1.:
 		if end==target:
@@ -98,17 +107,28 @@ func tick(dt):
 	progress=minf(1.,progress+dt/duration)
 	sample()
 
-func sample():
+# Clip-local neutral → target → neutral keys. Keep the normal reaction
+# clock running underneath so interrupts never corrupt its transition state.
+func track(keys,frame):
+	for k in keys:
+		if frame<k[0] or frame>k[3]:continue
+		var amount=1.
+		if frame<k[1]:amount=(frame-k[0])/(k[1]-k[0])
+		elif frame>k[2]:amount=(k[3]-frame)/(k[3]-k[2])
+		authored=true
+		sample(0,int(k[4]),amount)
+		return
+
+func sample(from_id=start,to_id=end,u=progress):
 	# Same atlas routing and staggered easing as the two Blender armatures.
-	var u=progress
-	i=start
-	j=end
+	i=from_id
+	j=to_id
 	if i==j:
 		i=0
 		u=1.
 	elif j==0 or (i>0 and j%24+1==i):
-		i=end
-		j=start
+		i=to_id
+		j=from_id
 		u=1.-u
 	var s=u*u*(3.-2.*u)
 	var middle=s*(1.-s)

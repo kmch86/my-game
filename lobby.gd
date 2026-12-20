@@ -55,6 +55,7 @@ func setup(root,profile):
 	motion.draw.connect(paint_page)
 	inspection.enter(tab,view)
 	refresh()
+	view.performance.play(&"Greet")
 func editing_hair():
 	return tab==1 and category in [2,5]
 
@@ -93,6 +94,7 @@ func change(index):
 	if tab==4:page=0
 	spin_to=0.0
 	refresh()
+	view.performance.reset_track()
 	if editing_hair():hair.focus(self)
 	zones.clear()
 	ui.queue_redraw()
@@ -107,7 +109,7 @@ func tick(dt):
 		if spin_to!=null:
 			view.turn=lerp_angle(view.turn,spin_to,minf(1,dt*10))
 			if absf(angle_difference(view.turn,spin_to))<.005:spin_to=null
-		view.animate(dt)
+		view.animate(dt,-1.,tab==0 and inspection.fingers.is_empty() and inspection.target<=1. and motion.progress>=1.)
 		if editing_hair():
 			view.center_portrait(smoothstep(1.5,3.2,inspection.zoom),inspection.center.x)
 
@@ -160,6 +162,7 @@ func touch(id,p,pressed):
 			spin_to=0.0
 			if absf(p.x-inspection.frame.get_center().x)<inspection.frame.size.y*.24*inspection.zoom:
 				mood.tap()
+				view.performance.play(&"Touch_L" if p.x<inspection.frame.get_center().x else &"Touch_R")
 			ui.beep(800)
 		return
 	# A second finger belongs to the ongoing gesture, even over a slot button.
@@ -232,6 +235,7 @@ func act(action,i):
 		"tab":change(i)
 		"hair_style","hair_turn","hair_page","hair_filter","hair_all","hair_uncap":
 			hair.select(self,action,i)
+			if action=="hair_style":view.performance.play(&"Fix_Hair")
 		"catalog","catalog_group","layout","filters","filter","inspect","dismiss","group","slot","gear_page","item","cancel_preview","dye":
 			wardrobe.select(self,action,i)
 		"audio":
@@ -252,6 +256,7 @@ func act(action,i):
 				wardrobe.focus_slot(self,account.ITEMS[chosen][2],false)
 				zones.clear()
 			else:refresh()
+			if switched:view.performance.play(&"Greet")
 			if switched and editing_hair():hair.sync(self)
 		"part":
 			var was_hair=editing_hair()
@@ -277,6 +282,7 @@ func act(action,i):
 			refresh()
 		"paint":
 			if account.appearance().colors[category]!=i:mood.react(mood.CONTENT,.8)
+			view.performance.play(&"Fix_Hair" if category==2 else &"Look_Clothes")
 			account.appearance().colors[category]=i
 			account.save()
 			refresh()
@@ -286,6 +292,7 @@ func act(action,i):
 				wardrobe.fitting=-1
 				refresh()
 				var worn=account.wearing(i)
+				outfit_reaction(i,worn)
 				mood.react(mood.DELIGHT if worn else mood.CONTENT,.95,2)
 				var name=account.ITEMS[i][1]
 				if i>=account.Kit.FIRST_LOOK:
@@ -302,6 +309,7 @@ func act(action,i):
 				preview=-1
 				wardrobe.fitting=-1
 				refresh()
+				outfit_reaction(i,true)
 				notice("구매하고 착용했습니다")
 				mood.react(mood.DELIGHT,1.2,2)
 			else:
@@ -328,6 +336,13 @@ func act(action,i):
 				ui.beep(960)
 		"page":page=i
 	ui.queue_redraw()
+
+func outfit_reaction(i,worn):
+	if worn and account.ITEMS[i][2]==2:
+		# The authored turn already presents the back of the bag.
+		spin_to=0.
+		view.performance.play(&"Show_Bag")
+	else:view.performance.play(&"Outfit_Pose" if worn else &"Look_Clothes")
 
 func hit(r,action,value=0):
 	if ui==motion:r.position+=motion.position

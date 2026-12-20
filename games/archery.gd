@@ -18,14 +18,18 @@ func prepare():
 func down(p):
 	if time<lock:return
 	aiming=true
+	gestures.prepare(&"Bow_Draw",&"Bow_Aim")
 	release=time+5
 	target=p
 func drag(p,_d):
 	if aiming:target=p
-func cancel():aiming=false
+func cancel():
+	aiming=false
+	drop_aim()
 func scope():return target+Vector2(sin(time*4),cos(time*3.1))*(3+shots/3*1.7)
 func value(dist):return clampi(11-maxi(1,ceili(dist*10./radius-0.000001)),0,10)
 func fire():
+	gestures.strike(&"Bow_Release","release")
 	aiming=false
 	hit=scope()+Vector2(wind,0)
 	var pts=value(hit.distance_to(CENTER))

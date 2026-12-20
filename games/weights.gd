@@ -7,6 +7,7 @@ var start=0.
 var stable=0.
 var zone=.3
 var lock=0.
+var lowering=false
 func setup():
 	lives=3
 	hint="초록 구간에 맞춰 누른 뒤 좌우로 보정하세요"
@@ -30,6 +31,7 @@ func drag(p,_d):
 func up(_p):lean=0
 func cancel():lean=0
 func conclude(success):
+	lowering=lifting
 	lifting=false
 	lock=time+.78
 	lean=0
@@ -56,18 +58,26 @@ func step(dt):
 	course="중앙 연속 %.1f / 2초"%stable if lifting else "목표 폭 %d%%"%roundi(zone*100)
 func pose():
 	var v=ui.lobby.view
-	var m=v.motion
-	var a=deg_to_rad(tilt)
-	m.skip(time*.3,0.,0. if lifting else .92)
-	for s in [1,-1]:
-		var end=".L" if s==1 else ".R"
-		m.aim("UpperArm"+end,-2.74 if lifting else -.32,s*.32+a*.7)
-		m.aim("Forearm"+end,-2.98 if lifting else -1.85,s*.1+a*.7)
-		if lifting:m.aim("Hand"+end,-2.94,s*.11)
+	v.model.rotation.y=.22
+	v.camera.size=2.27
+	v.camera.position.y=1.02
+	if lifting:
+		var f=(time-start)*96.
+		var clean=action.data_for(&"Lift_Clean").last
+		var push=action.data_for(&"Lift_Press").last
+		if f<clean:action.perform(&"Lift_Clean",f,face)
+		elif f<clean+push:action.perform(&"Lift_Press",f-clean,face)
+		else:action.perform(&"Lift_Hold",(f-clean-push)/1.6)
+		var torso=v.motion.bones["Spine.01"]
+		var lean_q=Quaternion(Vector3.FORWARD,deg_to_rad(tilt)*.23)
+		v.skeleton.set_bone_pose_rotation(torso,lean_q*v.skeleton.get_bone_pose_rotation(torso))
+	elif lowering and time<lock:
+		action.perform(&"Lift_Lower",action.marker(&"Lift_Lower","floor")*(1.-(lock-time)/.78),face)
+	else:action.perform(&"Lift_Load",maxf(0.,time-lock)*60.,face)
 	v.pose_ready(time)
 func paint():
 	label("%d kg"%weight,180,125,23,SUN)
-	var frame=actor(Vector2(180,406),202)
+	var frame=actor(Vector2(180,402),228)
 	var l=ui.lobby.view.grip(".L",frame)
 	var r=ui.lobby.view.grip(".R",frame)
 	var p=(l+r)*.5

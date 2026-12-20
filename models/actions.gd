@@ -20,6 +20,22 @@ var brake_at=-10.
 var turn_at=-10.
 var started=-10.
 var moving=false
+var upper=PackedByteArray()
+var active_clip=&""
+var active_frame=0.
+
+func data_for(key):
+	return library.get_meta(key)
+
+func marker(key,event):
+	return data_for(key).events[event]
+
+func perform(key,frame,face=null,weight=1.,upper_only=false):
+	var data=data_for(key)
+	active_clip=key
+	active_frame=fposmod(frame,data.last) if data.loop else clampf(frame,0.,data.last)
+	clip(key,active_frame/data.last,weight,upper_only)
+	if face and not face.authored:face.track(data.face,active_frame)
 
 func _init(motion,sex):
 	m=motion
@@ -27,11 +43,16 @@ func _init(motion,sex):
 	library=LIBRARIES[sex]
 	joints=library.get_meta("joints")
 	pelvis=m.bones["Pelvis"]
+	for joint in joints:
+		var ancestor=joint
+		while ancestor>=0 and ancestor!=m.bones["Spine.01"]:
+			ancestor=rig.get_bone_parent(ancestor)
+		upper.append(int(ancestor>=0))
 	stride_length=.38 if sex==0 else .35
 
 # Sample only the 30 deform joints. Keep the IK controls, face, hair springs
 # and root independent. Weights blend from the base sampled this same frame.
-func clip(key:StringName,phase:float,weight:=1.):
+func clip(key:StringName,phase:float,weight:=1.,upper_only:=false):
 	if weight<=0.:return
 	var data:Dictionary=library.get_meta(key)
 	var frames:PackedVector4Array=data.rots
@@ -43,8 +64,9 @@ func clip(key:StringName,phase:float,weight:=1.):
 	var b=j*joints.size()
 	var pos=hips[i].lerp(hips[j],t-i)
 	if weight<1.:pos=rig.get_bone_pose_position(pelvis).lerp(pos,weight)
-	rig.set_bone_pose_position(pelvis,pos)
+	if not upper_only:rig.set_bone_pose_position(pelvis,pos)
 	for k in joints.size():
+		if upper_only and not upper[k]:continue
 		var v=frames[a+k]
 		var w=frames[b+k]
 		var q=Quaternion(v.x,v.y,v.z,v.w).slerp(Quaternion(w.x,w.y,w.z,w.w),t-i)
@@ -74,15 +96,7 @@ func leap(cycle,elapsed,phase,long_jump=false):
 	elif frame<19.:clip(&"Run_Apex",(frame-13.)/6.)
 	else:clip(&"Run_Fall",(frame-19.)/13.)
 	if long_jump and phase>.60:
-		# Bring both feet ahead to meet the sand instead of taking another stride.
-		var reach=smoothstep(.60,.94,phase)
-		for suffix in [".L",".R"]:
-			var roll=m.stance if suffix==".L" else -m.stance
-			lean("Thigh"+suffix,-1.25,roll,reach)
-			lean("Shin"+suffix,-.22,roll,reach)
-			lean("Foot"+suffix,-.23,0.,reach)
-		lean("Spine.01",.52,0.,reach)
-		lean("Chest",.53,0.,reach)
+		perform(&"Long_Reach",marker(&"Long_Reach","heels")*(phase-.60)/.4,null,smoothstep(.60,.73,phase))
 
 func lean(key,pitch,roll,weight):
 	var bone=m.bones[key]
@@ -91,9 +105,11 @@ func lean(key,pitch,roll,weight):
 	rig.set_bone_pose_rotation(bone,original.slerp(rig.get_bone_pose_rotation(bone),weight))
 
 func settle(cycle,elapsed,valid):
+	if valid:
+		perform(&"Long_Land",elapsed*60.)
+		return
 	if elapsed<.14:
-		if valid:leap(cycle,1.,1.,true)
-		else:sprint(cycle)
+		sprint(cycle)
 		clip(&"Jump_Land",elapsed/.14,smoothstep(0.,.105,elapsed))
 	else:clip(&"Jump_Recover",(elapsed-.14)/.43)
 
@@ -108,6 +124,13 @@ func recoil(now,strength=1.):
 	if age<.135:clip(&"Hit",age/.135,amount)
 	else:clip(&"Hit_Recover",(age-.135)/.305,amount)
 	lean("Head",.24,.32*hit_sign,.5*amount)
+
+func stumble(now,face,fatal):
+	var age=now-hit_at
+	var duration=.30 if fatal else .54
+	if age<0. or age>=duration:return
+	var f=age/duration
+	perform(&"Stumble",data_for(&"Stumble").last*f,face,smoothstep(.04,.22,f)*(1.-smoothstep(.70,1.,f)))
 
 func lateral(now,x,height):
 	# Direct drags can cross the whole board in one frame. Clamp only the

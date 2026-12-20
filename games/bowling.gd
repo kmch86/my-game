@@ -27,6 +27,7 @@ func down(p):
 	start=p
 	mid=null
 	state="aim"
+	gestures.prepare(&"Bowl_Back",&"Bowl_Roll","release")
 func drag(p,_d):
 	if state!="aim":return
 	if start.y-p.y<30:
@@ -34,11 +35,16 @@ func drag(p,_d):
 		start.x=p.x
 	elif mid==null:mid=p
 func cancel():
-	if state=="aim":state="ready"
+	if state=="aim":
+		state="ready"
+		drop_aim()
 func up(p):
 	if state!="aim":return
 	state="ready"
-	if start.y-p.y<35:return
+	if start.y-p.y<35:
+		drop_aim()
+		return
+	gestures.strike(&"Bowl_Roll","release")
 	var aim=mid if mid!=null else p
 	var slope=clampf((aim.x-start.x)/(start.y-aim.y),-.55,.55)
 	spin=clampf(p.x-start.x-slope*(start.y-p.y),-90,90)*3.

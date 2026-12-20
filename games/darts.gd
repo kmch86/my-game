@@ -16,10 +16,12 @@ func down(_p):
 	if time<lock:return
 	if not fixed:
 		fixed=true
+		gestures.prepare(&"Dart_Throw",&"","release")
 		start=time
 		distance=0
 		sound(435)
 		return
+	gestures.strike(&"Dart_Throw","release",1.15)
 	hit=C+Vector2.RIGHT.rotated(angle)*distance
 	var pts=0
 	if distance<=27:pts=12

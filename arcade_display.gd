@@ -70,7 +70,7 @@ static func landscape_play(a,points):
 	var game=a.game
 	a.draw_rect(left,a.PANEL)
 	a.txt("%s   /   %02d"%[a.GROUPS[a.id/10],a.id+1],x,119,13,a.ACCENT,0,true)
-	a.draw_texture_rect(a.portrait.get_texture(),Rect2(x-57,147,114,114),false)
+	a.HandProps.draw(a,Rect2(x-57,147,114,114))
 	fit(a,a.NAMES[a.id],x,293,w-16,21,a.TEXT,true)
 	fit(a,points,x,342,w-16,26,a.ACCENT,true)
 	if game.lives>0:

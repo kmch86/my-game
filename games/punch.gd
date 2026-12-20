@@ -13,6 +13,8 @@ func target():return Vector2(91+178*side,410)
 func down(p):
 	if judged or time<beat-.32:return
 	judged=true
+	var left=p.x<180
+	gestures.strike(&"Punch_L" if left else &"Punch_R","impact_L" if left else "impact_R")
 	var error=absf(beat-time)
 	if int(p.x>=180)!=side or error>.140001:
 		fail()
@@ -30,12 +32,17 @@ func fail():
 	combo=0
 	flash("빗나감",false)
 func step(_dt):
+	if not judged and time>=beat-.25 and time<beat+.14:
+		var k=&"Punch_L" if side==0 else &"Punch_R"
+		if gestures.key!=k or gestures.stop<0.:gestures.play(k,1.,0.,gestures.marker(k,"impact_L" if side==0 else "impact_R")-1.)
 	if time>=30:
 		note="완벽 %d회   ·   성공 %d회"%[perfects,strikes-perfects]
 		finish("라운드 종료")
 		return
 	if time>beat+.14:
-		if not judged:fail()
+		if not judged:
+			drop_aim()
+			fail()
 		beat+=.8-.1*int(time/10)
 		side=rng.randi_range(0,1)
 		judged=false

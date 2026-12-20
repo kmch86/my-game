@@ -6,6 +6,7 @@ var next=.3
 var order=0
 var index=0
 var caught=-1.
+var reaction=&""
 func absorption(now):
 	var age=now-caught
 	return smoothstep(0.,.057,age)*(1.-smoothstep(.057,.25,age))
@@ -18,8 +19,12 @@ func pose():
 	var v=ui.lobby.view
 	var now=pose_time()
 	action.lateral(now,x,HEIGHT)
-	var load=absorption(now)
-	for s in [1,-1]:v.motion.arms(s,-.58+.26*load,-2.1+.23*load,.5,.7)
+	# Keep the phase-one footwork while the arms cradle the basket.
+	var stepping=action.moving or now-action.brake_at<.34
+	action.perform(&"Catch_Wait",now*60.,null,1.,stepping)
+	var f=(now-caught)*60.
+	if reaction and f<action.data_for(reaction).last:
+		action.perform(reaction,f,face,1.-smoothstep(action.data_for(reaction).last-4.,action.data_for(reaction).last,f),stepping)
 	v.pose_ready(now)
 func step(dt):
 	if time>=45:
@@ -38,6 +43,7 @@ func step(dt):
 		a[0].y+=speed*dt
 		if y<476 and a[0].y>=476 and absf(x-a[0].x)<=44:
 			caught=time
+			reaction=&"Catch_Item" if a[1]==order else &"Catch_Wrong"
 			if a[1]==order:good(a[0])
 			else:
 				action.hit(time,a[0].x-x)

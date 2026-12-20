@@ -110,6 +110,15 @@ func pose():
 	view.motion.skip(phase/period,height,prep*(1.-height)+1.42*compress)
 	view.motion.aim("Chest",.04+.14*compress)
 	action.recoil(now,.67)
+	var since=now-action.hit_at
+	var trip=.305 if ui.show_impact else minf(.78,period*.62)
+	if ready<=0 and period-phase<.10 and (not tapped or absf(offset)>.120001):
+		var f=1.-(period-phase)/.1
+		action.perform(&"Rope_Trip",action.marker(&"Rope_Trip","snag")*f,face,smoothstep(0.,1.,f))
+	elif since>=0 and since<trip:
+		var f=since/trip
+		var snag=action.marker(&"Rope_Trip","snag")
+		action.perform(&"Rope_Trip",lerpf(snag,action.data_for(&"Rope_Trip").last,f),face,1.-smoothstep(.70,1.,f))
 	# Feed the vertical movement of the sprite into the world-space chains.
 	view.pose_ready(now,.245*height)
 

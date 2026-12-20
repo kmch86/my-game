@@ -16,15 +16,21 @@ func setup():
 func down(p):
 	if moving or p.distance_to(pos[0])>49:return
 	aim=true
+	gestures.prepare(&"Pool_Aim",&"Pool_Stroke","impact")
 	drag(p,Vector2.ZERO)
 func drag(p,_d):
 	if aim:pull=(pos[0]-p).limit_length(112)
-func cancel():aim=false
+func cancel():
+	aim=false
+	drop_aim()
 func up(p):
 	if not aim:return
 	drag(p,Vector2.ZERO)
 	aim=false
-	if pull.length()<4:return
+	if pull.length()<4:
+		drop_aim()
+		return
+	gestures.strike(&"Pool_Stroke","impact")
 	prior=target
 	pocketed.clear()
 	tie+=1

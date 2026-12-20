@@ -7,6 +7,9 @@ var event=1.55
 var lean=0
 var warning=0.
 var stable=0.
+var rescue=&""
+var recovery=-2.
+var armed=true
 func setup():hint="기우는 쪽의 반대편을 길게 누르세요"
 func down(p):lean=1 if p.x>=180 else -1
 func drag(p,_d):down(p)
@@ -19,6 +22,11 @@ func step(dt):
 		event+=2.6
 	speed+=(lean*86+wind+angle*.73-speed*2.3)*dt
 	angle+=speed*dt
+	if absf(angle)<11.:armed=true
+	if armed and absf(angle)>21.:
+		rescue=&"Balance_Save_L" if angle<0. else &"Balance_Save_R"
+		recovery=time
+		armed=false
 	if absf(angle)<=5:stable+=dt
 	warning=warning+dt if absf(angle)>35 else 0.
 	score=10*int(time)+5*int(stable)
@@ -30,15 +38,11 @@ func step(dt):
 		finish("균형을 잃었어요")
 func pose():
 	var v=ui.lobby.view
-	var m=v.motion
-	m.skip(time*.5,0.,.31)
-	var a=deg_to_rad(angle)
-	m.aim("Spine.01",.03,-a*.6)
-	m.aim("Head",.02,-a*.35)
-	for side in [-1,1]:
-		var suffix=".L" if side>0 else ".R"
-		m.aim("UpperArm"+suffix,.06,side*1.27-a*.56)
-		m.aim("Forearm"+suffix,-.11,side*1.34-a*.56)
+	action.perform(&"Balance",time*60.)
+	var f=(time-recovery)*60.
+	if rescue and f<action.data_for(rescue).last:
+		action.perform(rescue,f,face,smoothstep(0.,6.,f)*(1.-smoothstep(65.,74.,f)))
+	action.lean("Spine.01",.03,-deg_to_rad(angle)*.42,.33)
 	v.pose_ready(time)
 func paint():
 	var p=Vector2(180,371)

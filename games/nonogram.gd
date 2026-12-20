@@ -42,6 +42,7 @@ func put(i,v):
 	values[i]=v
 	var change=int(v==1)-int(old==1)
 	filled+=change
+	if change>0 and filled%5==0:face.react(face.CONTENT,.4)
 	if PICS[level][i]=="0":wrong+=change
 	if filled==required and wrong==0:
 		ui.account.data.gallery|=2<<level
