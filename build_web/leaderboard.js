@@ -88,7 +88,7 @@ function leaderboard(send){
     game.onchange=choose;mode.onchange=load;el('refresh').onclick=load;
     el('open').onclick=()=>{
         focusGame();pause();
-        if(['ready','play','paused','over'].includes(currentScreen))game.selectedIndex=Number(document.body.dataset.game);
+        if(['ready','play','paused','over','locked'].includes(currentScreen))game.selectedIndex=Number(document.body.dataset.game);
         if(game.selectedIndex<0)game.selectedIndex=0;
         dialog.showModal();choose();
     };

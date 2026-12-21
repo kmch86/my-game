@@ -10,7 +10,9 @@ const STAMP=Art.RED
 
 static func ticket(a,r,id,selected):
 	var ink=P.INK
-	var fill=P.cover(id)
+	var locked=a.account.game_locked(id)
+	var tier=a.account.GAME_TIERS[id]
+	var fill=Color("cebaa1") if locked else P.cover(id)
 	var w=r.size.x
 	var h=r.size.y
 	var origin=r.position
@@ -19,11 +21,20 @@ static func ticket(a,r,id,selected):
 	var strip=roundf(h*.62) if wide else roundf(minf(68,w*.37))
 	var stub=Vector2(w,strip) if wide else Vector2(strip,h)
 	a.draw_rect(Rect2(origin+Vector2(2,3),r.size),ink)
-	a.draw_rect(r,ink if selected else STOCK)
+	a.draw_rect(r,ink if selected else (Color("ecddc9") if locked else STOCK))
 	a.draw_rect(Rect2(origin,stub),fill)
 	var pos=origin+stub*.5
 	if not wide:pos.y+=6
 	a.artwork.draw(a,id,pos,strip*.83)
+	if locked:
+		a.draw_rect(Rect2(origin,stub),Color("bcac9abe"))
+		var badge=Art.Y if tier==a.account.access_tier()+1 else Art.PAPER
+		var corner=origin+stub-Vector2(22,22)
+		a.box(corner.x,corner.y,22,22,ink)
+		a.TierUI.lock_icon(a,corner+Vector2(11,10),1.,badge)
+	elif a.fresh_games.has(id):
+		a.box(origin.x+stub.x-35,origin.y+stub.y-17,35,17,Art.RED)
+		a.txt("NEW",origin.x+stub.x-18,origin.y+stub.y-9,10,STOCK,0,true)
 	a.box(origin.x,origin.y,27,18,ink)
 	a.txt("%02d"%(id+1),origin.x+14,origin.y+9,11,STOCK,0,true)
 	var axis=Vector2.RIGHT if wide else Vector2.DOWN
@@ -41,10 +52,12 @@ static func ticket(a,r,id,selected):
 	var score=a.record(id)
 	var name=a.NAMES[id]
 	var rows=name.split(" ",false,1) if not wide and a.bold.get_string_size(name,0,-1,15).x>tw else [name]
-	if score:title.y-=10
+	if score or locked:title.y-=10
 	for j in rows.size():
 		fit(a,rows[j],title.x,title.y+(j-(rows.size()-1)*.5)*18,tw,19 if wide else 15,color,true)
-	if score:
+	if locked:
+		fit(a,"T%d 해금"%tier,title.x,r.end.y-15,tw,13,MAT if selected else Art.RUST,true)
+	elif score:
 		fit(a,a.measure(id,score),title.x,r.end.y-15,tw,13,MAT if selected else Color("a93219"),true)
 	if selected:
 		a.draw_rect(r.grow(2),STAMP,false,3)
@@ -57,8 +70,9 @@ static func menu(a):
 	var pos=s.menu.position
 	var title_y=pos.y+(43 if s.wide else 30)
 	a.txt("미니게임",pos.x,title_y,24,P.INK,-1,true)
-	a.box(pos.x+104,title_y-11,43,24,P.INK)
-	a.txt("%d종"%a.NAMES.size(),pos.x+125,title_y+1,13,STOCK,0,true)
+	var count="%d/%d"%[a.account.game_count(),a.NAMES.size()] if a.account.member else "%d종"%a.NAMES.size()
+	a.box(pos.x+104,title_y-11,53,24,P.INK)
+	a.txt(count,pos.x+130,title_y+1,13,STOCK,0,true)
 	if s.wide:Art.check(a,pos.x+165,title_y-6,13,6,P.INK)
 	a.button(s.collection_button(),"수집함")
 	a.button(s.mute_button(),"소리 끔" if a.muted else "소리 켬")

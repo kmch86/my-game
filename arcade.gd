@@ -5,6 +5,29 @@ const GROUPS=["기본","아케이드","퍼즐","스포츠"]
 const Collection=preload("res://games/collection.gd")
 var page=0
 var last_choice=-1
+const TierUI=preload("res://tier_display.gd")
+var reward_tier=0
+var locked_origin="menu"
+var fresh_games={}
+
+func show_promotion():
+	reward_tier=account.promoted_from+1
+	for i in GAMES.size():
+		if account.GAME_TIERS[i]>account.promoted_from and not account.game_locked(i):
+			fresh_games[i]=true
+	state="promotion"
+	beep(880)
+
+func advance_reward():
+	if reward_tier<account.game_tier:
+		reward_tier+=1
+		beep(784)
+	else:home()
+
+func close_lock():
+	state=locked_origin
+	leave_round()
+
 var artwork=preload("res://game_icons.gd").new()
 const ACTOR_GAMES=[0,7,11,12,14,17,18,35,37,38]
 const GAMES = [
@@ -332,6 +355,7 @@ func prepare_portrait():
 	portrait.center_portrait()
 
 func start():
+	if account.game_locked(id) or state in ["locked","promotion"]:return
 	var retry=state in ["over","paused"]
 	fx.clear()
 	lobby.mood.reset(lobby.mood.ALERT if id in [1,6,7,9] else lobby.mood.NEUTRAL)
@@ -404,7 +428,9 @@ func home():
 	lobby.resize()
 
 func back():
-	if state=="play":pause()
+	if state=="promotion":home()
+	elif state=="locked":close_lock()
+	elif state=="play":pause()
 	elif state=="paused":unpause()
 	elif state=="lobby" and lobby.hair.expanded:lobby.act("hair_all",0)
 	elif state=="lobby" and lobby.tab==2 and lobby.wardrobe.catalog:
@@ -481,7 +507,9 @@ func _input(e):
 				choose((page*10 if state=="menu" else 0)+(k-KEY_0+9)%10)
 			elif state=="menu" and k in [KEY_LEFT,KEY_RIGHT]:page=posmod(page+(1 if k==KEY_RIGHT else -1),4)
 			elif k==KEY_ENTER and wait<=0:
-				if state=="lobby":state="menu"
+				if state=="promotion":advance_reward()
+				elif state=="locked":close_lock()
+				elif state=="lobby":state="menu"
 				elif next_cube():click(Vector2(180,480)+layout.split)
 				elif state in ["ready","over"]:start()
 				elif state=="paused":unpause()
@@ -522,6 +550,12 @@ func choose(i):
 	last_choice=i
 	page=floori(i/10.)
 	id=i
+	if account.game_locked(i):
+		locked_origin="collection" if state=="collection" else "menu"
+		state="locked"
+		beep(262)
+		return
+	fresh_games.erase(i)
 	state="ready"
 	lobby.mood.reset()
 	lobby.mood.react(lobby.mood.CURIOUS if i in [2,3,4,5] else lobby.mood.CONTENT,1.15)
@@ -588,6 +622,13 @@ func toggle_audio():
 	save()
 	beep()
 func click(p):
+	if state=="promotion":
+		if TierUI.ACTION.has_point(p):advance_reward()
+		return
+	if state=="locked":
+		if TierUI.ACTION.has_point(p):close_lock()
+		elif TierUI.HOME.has_point(p):home()
+		return
 	if state=="collection":
 		Collection.select(self,p)
 		return
@@ -682,6 +723,12 @@ func _draw():
 		lobby.paint()
 		return
 	if lobby.motion.visible:lobby.motion.leave()
+	if state=="promotion":
+		TierUI.reward(self)
+		return
+	if state=="locked":
+		TierUI.locked(self)
+		return
 	if state=="collection":
 		Collection.draw(self)
 		return

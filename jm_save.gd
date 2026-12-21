@@ -66,7 +66,9 @@ static func board(raw,a):
 		var row=raw.records[key]
 		if id>=40 or not integers(row,-2147483647,2147483647,3 if id==35 else 2):return {}
 		if id==35 and row[0] not in [0,1,2]:return {}
-	return {"records":raw.records,"modes":raw.modes,"mute":raw.mute}
+	var peak=raw.get("game_tier",-1)
+	if not number(peak,-1,7):peak=-1
+	return {"records":raw.records,"modes":raw.modes,"mute":raw.mute,"game_tier":int(peak)}
 
 static func decode(value,a):
 	if not value is Dictionary:return {}
@@ -91,6 +93,7 @@ static func encode(a,stamp,day):
 	data.updated_ms=stamp
 	data.bonus_day=day
 	data.arcade={"records":a.records,"modes":a.modes,"mute":a.muted,"rules":3}
+	if a.account.member and a.account.game_tier>=0:data.arcade.game_tier=a.account.game_tier
 	var achievements=[]
 	for i in a.account.data.claimed:
 		if achievements.size()<60:achievements.append(a.account.goal(i))

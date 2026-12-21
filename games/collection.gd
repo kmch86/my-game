@@ -30,7 +30,7 @@ static func select(ui,p):
 		return
 	for i in 4:
 		if frame(i,s).has_point(p):
-			if i>0:ui.modes[25]=i-1
+			if i>0 and not ui.account.game_locked(25):ui.modes[25]=i-1
 			ui.choose(22 if not i else 25)
 			return
 
@@ -139,10 +139,16 @@ static func draw(ui):
 	ui.lobby.icon(4,143,top,Art.PAPER)
 	ui.txt("수집함",168,top,21,Art.PAPER,-1,true)
 	Art.barcode(ui,s.menu.end.x-47,top-9,18,Art.Y)
-	heading(ui,t.position.x,t.position.y-22,"낚시 도감",d.fish,3,"수조를 누르면 낚시로")
+	heading(ui,t.position.x,t.position.y-22,"낚시 도감",d.fish,3,"T3 해금  ·  낚시" if ui.account.game_locked(16) else "수조를 누르면 낚시로")
 	aquarium(ui,t,d.fish)
 	heading(ui,h.x,h.y-22,"퍼즐 액자",d.gallery,4,"완성한 그림이 전시돼요")
-	for i in 4:exhibit(ui,frame(i,s),i,d.gallery&(1<<i))
+	for i in 4:
+		var r=frame(i,s)
+		exhibit(ui,r,i,d.gallery&(1<<i))
+		var game=22 if i==0 else 25
+		if ui.account.game_locked(game):
+			ui.box(r.end.x-35,r.position.y,35,20,Art.K)
+			ui.txt("T%d"%ui.account.GAME_TIERS[game],r.end.x-17,r.position.y+10,12,Art.Y,0,true)
 	var home=s.home_button()
 	ui.draw_rect(home,Art.Y)
 	ui.box(home.position.x,home.end.y-4,home.size.x,4,Art.RED)

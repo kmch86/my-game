@@ -5,6 +5,36 @@ var FILE="user://player.cfg"
 var member={}
 var belt={}
 var bonus_day=0
+# This is the highest observed notebook tier, independent of XP and belt.
+var game_tier=-1
+var promoted_from=-1
+const GAME_TIERS=[
+	0,0,0,0,0,0,0,0,0,0,
+	0,2,2,1,2,1,3,4,1,0,
+	0,2,3,6,5,4,3,4,0,1,
+	0,4,2,3,6,5,0,5,1,7]
+
+func access_tier():
+	return 7 if not member else maxi(game_tier,int(member.tier.i))
+
+func game_locked(id):
+	return GAME_TIERS[id]>access_tier()
+
+func game_count():
+	var tier=access_tier()
+	var n=0
+	for value in GAME_TIERS:
+		if value<=tier:n+=1
+	return n
+
+func sync_tier(cached,cloud):
+	promoted_from=-1
+	if not member:return false
+	var prior=maxi(game_tier,maxi(cached,cloud))
+	game_tier=maxi(prior,int(member.tier.i))
+	if prior>=0 and prior<game_tier:promoted_from=prior
+	return cloud!=game_tier
+
 var updated_ms=0
 const UNLOCKS={19:1,17:2,42:3,55:4,52:5,56:6,18:7}
 
@@ -168,6 +198,7 @@ func setup(is_test,records,create=true):
 	var conf=ConfigFile.new()
 	if not test and conf.load(FILE)==OK:
 		for key in data.keys():data[key]=conf.get_value("player",key,data[key])
+		if member:game_tier=clampi(int(conf.get_value("link","game_tier",-1)),-1,7)
 		bonus_day=conf.get_value("link","bonus_day",0)
 		updated_ms=conf.get_value("link","updated_ms",0)
 		if not conf.has_section_key("player","styles"):
@@ -210,6 +241,7 @@ func save(notify=true):
 	cfg.set_value("player","tank_shorts",true)
 	for key in data:cfg.set_value("player",key,saved_owned() if key=="owned" else data[key])
 	if member:
+		cfg.set_value("link","game_tier",game_tier)
 		cfg.set_value("link","updated_ms",updated_ms)
 		cfg.set_value("link","bonus_day",bonus_day)
 	cfg.save(FILE)

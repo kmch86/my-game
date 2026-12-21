@@ -30,6 +30,7 @@ func run():
 	var Codec=load("res://jm_save.gd")
 	var Link=load("res://jm_link.gd")
 	test_grants(Codec,a)
+	await test_tiers(Codec,a)
 	var link=Link.new()
 	root.add_child(link)
 	var p=a.account
@@ -49,6 +50,7 @@ func run():
 	check(p.equip(17),"threshold")
 	check(link.award(20261220) and not link.award(20261220) and link.award(20261221),"one per day")
 	check(p.data.coins==140,"balance")
+	p.game_tier=7 # Exercise the full score codec with all games available.
 	for i in a.GAMES.size():
 		a.choose(i)
 		a.start()
@@ -160,3 +162,63 @@ func test_grants(codec,app):
 	p.apply_grants([])
 	check(p.owned(5),"legacy earnings survive")
 	app.account=first
+
+
+func test_tiers(codec,a):
+	var original=a.account
+	var p=codec.Profile.new()
+	p.test=true
+	a.account=p
+	var expected=[16,21,26,30,34,37,39,40]
+	check(p.game_count()==40,"standalone")
+	p.bind_member({"tier":{"i":0,"n":"입문"},"belt":{}})
+	check(p.sync_tier(-1,-1) and p.promoted_from==-1,"baseline")
+	for t in 8:
+		p.member.tier.i=t
+		p.sync_tier(-1,t-1)
+		check(p.game_count()==expected[t],"tier count "+str(t))
+		for i in 40:
+			a.choose(i)
+			if p.GAME_TIERS[i]>t:
+				check(a.state=="locked","locked "+str(i))
+				a.start()
+				check(a.state=="locked" and a.game==null,"start rejected")
+			else:check(a.state=="ready","ready")
+			a.back()
+		if t>0:
+			a.show_promotion()
+			a.queue_redraw()
+			await process_frame
+			check(a.state=="promotion" and a.reward_tier==t,"promotion")
+			a.click(a.TierUI.ACTION.get_center())
+			check(a.state=="lobby","return home")
+		p.sync_tier(t,t)
+		check(p.promoted_from==-1,"no repeat")
+	p.member.tier.i=0
+	p.sync_tier(7,3)
+	check(p.game_count()==40 and not p.owned(17),"games retained, gear current")
+	var raw=codec.encode(a,125,0).data
+	check(codec.decode(raw,a).arcade.game_tier==7,"peak persisted")
+	raw.arcade.erase("game_tier")
+	check(codec.decode(raw,a).arcade.game_tier==-1,"old save")
+	# Simulate a separate launch, without badges from the T7 test.
+	a.fresh_games.clear()
+	p.game_tier=0
+	p.member.tier.i=3
+	p.sync_tier(0,0)
+	a.show_promotion()
+	for i in range(1,4):
+		check(a.reward_tier==i,"multi-tier page")
+		a.advance_reward()
+	check(a.state=="lobby" and a.fresh_games.size()==14,"multi-tier total")
+	a.state="collection"
+	a.modes[25]=0
+	a.click(a.Collection.frame(3,a.layout).get_center())
+	check(a.state=="locked" and a.modes[25]==0,"collection locked")
+	a.back()
+	check(a.state=="collection","back to collection")
+	a.click(a.Collection.tank(a).get_center())
+	check(a.state=="ready" and a.id==16,"fishing unlock")
+	a.home()
+	a.fresh_games.clear()
+	a.account=original

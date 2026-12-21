@@ -78,6 +78,34 @@ function image(m,file){
  assert(b.length<1800000);assert.equal(b.readUInt32BE(16),480);assert.equal(b.readUInt32BE(20),640);assert.equal(b[25],6);
  fs.writeFileSync(path.join(dir,file+'.png'),b);
 }
+async function checkTiers(){
+ await device();
+ const basic={...sample,tier:{i:0,n:'입문'}};
+ const tier2={...sample,tier:{i:2,n:'파이터'}};
+ const screen=name=>f.waitForFunction(n=>document.body.dataset.screen===n,name,{timeout:20000});
+ async function snap(name){await wait(650);await page.screenshot({path:path.join(dir,name+'.png')})}
+ await load(idA,basic);await until('jm-save');await until('jm-character');
+ const first=(await all()).find(m=>m.type==='jm-save').data;
+ assert.equal(first.arcade.game_tier,0);
+ await screen('lobby');await page.keyboard.press('Enter');await screen('menu');
+ await click(130,81);await snap('tier0');
+ await page.keyboard.press('2');await screen('locked');await snap('locked');
+ await page.keyboard.press('Enter');await screen('menu');
+ await click(225,30);await screen('collection');await snap('collection');
+ await click(182,168);await screen('locked');await click(160,552);await screen('collection');
+ await load(idA,{...tier2,save:first});await screen('promotion');await until('jm-save');
+ const cloud=(await all()).find(m=>m.type==='jm-save').data;
+ assert.equal(cloud.arcade.game_tier,2);
+ await snap('promotion1');await click(180,550);await snap('promotion2');
+ await click(180,550);await screen('lobby');await page.keyboard.press('Enter');await screen('menu');
+ await click(130,81);await snap('tier2');await page.keyboard.press('2');await screen('ready');
+ await page.keyboard.press('Enter');await screen('play');
+ await device();await load(idA,{...basic,save:cloud});await screen('lobby');
+ await page.keyboard.press('Enter');await screen('menu');await click(130,81);await wait(350);
+ await page.keyboard.press('2');await screen('ready');
+ assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
+ console.log('PASS unlock, keyboard, collection, two reward pages, new device and demotion');
+}
 async function main(){
  browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']});
  await device();
@@ -181,6 +209,7 @@ async function main(){
  assert.deepEqual(revoked.owned,kept.owned);
  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
  console.log('PASS notebook and grants');
+ await checkTiers();
 }
 main().catch(async e=>{
  console.error(e.message,e.stack?.slice(0,650),logs.slice(-7));

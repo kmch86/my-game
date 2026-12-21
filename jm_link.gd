@@ -50,6 +50,9 @@ func prepare(app):
 
 func load_game():
 	var p=game.account
+	# Merge this monotonic value independently of the newest save timestamp.
+	var cached_peak=snapshot.get("arcade",{}).get("game_tier",-1)
+	var cloud_peak=remote.get("arcade",{}).get("game_tier",-1)
 	# A fresh device must restore first. A locally newer save may be an
 	# unacknowledged write from the previous session.
 	if snapshot and (not local_exists or snapshot.stamp>=p.updated_ms):
@@ -66,6 +69,7 @@ func load_game():
 		find_legacy()
 	if remote:p.bonus_day=maxi(p.bonus_day,remote.day)
 	remote.clear()
+	if p.sync_tier(cached_peak,cloud_peak):needs_upload=true
 	if p.apply_grants(grants):needs_upload=true
 
 func apply_save(source):
@@ -138,11 +142,12 @@ func launch():
 		if p.member.tier.i>=p.UNLOCKS[id]:perks.append(p.ITEMS[id][1])
 	var msg="오늘 출석 보상  +%d 코인 지급 완료"%BONUS if p.member.att.today else "오늘 출석하면 +%d 코인"%BONUS
 	bridge.info("도장 띠  ·  "+(p.belt.name if p.belt else "등록 전"),msg,
-		"등급 혜택  ·  "+("등급 1부터 해금" if not perks else ", ".join(perks)))
+		"게임 %d / %d종  ·  "%[p.game_count(),game.GAMES.size()]+("등급 1부터 해금" if not perks else ", ".join(perks)))
 	# Save the hydrated snapshot locally even if it came from the server.
 	game.save(false)
 	p.saved.connect(queue_sync)
 	p.save(needs_upload)
+	if p.promoted_from>=0:game.show_promotion()
 	if not needs_upload:
 		bridge.cache(JSON.stringify(Codec.encode(game,p.updated_ms,p.bonus_day).data))
 		if OS.has_feature("web"):JavaScriptBridge.force_fs_sync()
