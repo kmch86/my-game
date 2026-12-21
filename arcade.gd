@@ -4,6 +4,8 @@ const Ranking=preload("res://games/ranking.gd")
 const GROUPS=["기본","아케이드","퍼즐","스포츠"]
 const Collection=preload("res://games/collection.gd")
 var page=0
+var last_choice=-1
+var artwork=preload("res://game_icons.gd").new()
 const ACTOR_GAMES=[0,7,11,12,14,17,18,35,37,38]
 const GAMES = [
 	preload("res://games/runner.gd"), preload("res://games/shooter.gd"),
@@ -517,6 +519,7 @@ func _input(e):
 		move(e.index,to_local(e.position))
 
 func choose(i):
+	last_choice=i
 	page=floori(i/10.)
 	id=i
 	state="ready"
@@ -639,7 +642,10 @@ func txt(s,x,y,size=15,c=TEXT,align=0,strong=false,canvas=self):
 	var st=str(s)
 	var w=f.get_string_size(st,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 	canvas.draw_string(f,Vector2(round(x-w*(align+1)/2.0),round(y+(f.get_ascent(size)-f.get_descent(size))/2)),st,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
-func button(rect,label,accent=false):
+func button(rect,label,accent=false,offset=Vector2.ZERO):
+	if state in ["menu","ready","paused","play","over"]:
+		DisplayUI.control(self,rect,label,accent,offset)
+		return
 	draw_rect(rect,ACCENT if accent else SOFT)
 	var p=rect.get_center()
 	txt(label,p.x,p.y,15,BG if accent else TEXT,0,true)
@@ -696,16 +702,19 @@ func _draw():
 		box(-inset,-layout.pad,360+2*inset,84+layout.pad,PANEL)
 		box(-inset,576,360+2*inset,64+layout.pad,PANEL)
 		draw_set_transform(Vector2(0,layout.hud_offset()))
+		var tint=Palette.cover(id)
+		box(4,6,72,72,tint)
 		HandProps.draw(self,Rect2(4,6,72,72))
 		txt(NAMES[id],83,23,16,TEXT,-1,true)
 		if game.lives>0:
 			for i in 3:draw_circle(Vector2(240+i*17,24),6,RED if i<game.lives else SOFT)
-		box(310,5,44,38,SOFT)
-		for x in [326,335]:box(x,17,4,15,TEXT)
+		box(310,5,44,38,Palette.PAPER)
+		box(83,41,209,1,SOFT)
+		for x in [326,335]:box(x,17,4,15,Palette.INK)
 		var available=345-83-10-bold.get_string_size(points,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
 		var status_size=13
 		while status_size>10 and font.get_string_size(game.status,HORIZONTAL_ALIGNMENT_LEFT,-1,status_size).x>available:status_size-=1
-		txt(points,83,61,19,ACCENT,-1,true)
+		txt(points,83,61,19,tint,-1,true)
 		txt(game.status,345,61,status_size,TEXT,1)
 		draw_set_transform(Vector2.ZERO)
 		if layout.pad>=42:
@@ -715,27 +724,18 @@ func _draw():
 			txt(measure(id,record(id)),344,y,14,GOLD,1,true)
 		var gap=layout.pad*.5
 		if game.course:
-			DisplayUI.fit(self,game.course,180,594+gap*.84,336,15 if gap>12 else 14,ACCENT,true)
+			DisplayUI.fit(self,game.course,180,594+gap*.84,336,15 if gap>12 else 14,tint,true)
 			DisplayUI.fit(self,game.hint,180,620+gap*1.16,336,14 if gap>12 else 13,MUTED)
 		else:DisplayUI.fit(self,game.hint,180,606+gap,336,15 if gap>12 else 14,MUTED)
 		return
 	if layout.wide:
 		DisplayUI.split_screen(self)
 	else:
-		var title_width=bold.get_string_size(NAMES[id],HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
-		var left=roundf((360.-title_width-107.)*.5)
-		if portrait:draw_texture_rect(portrait.get_texture(),Rect2(left,25,92,92),false)
-		txt("%02d   /   40"%(id+1),left+107,53,14,ACCENT,-1)
-		txt(NAMES[id],left+107,88,24,TEXT,-1,true)
+		DisplayUI.banner(self)
 		txt("로비로",180,601,15,ACCENT,0,true)
 		if account.pending()>0:draw_circle(Vector2(212,597),4,RED)
 		if state=="over":
-			txt(reason,180,162,19,GOLD)
-			txt(measure(id,last,true) if last else ("패배" if id==9 else "기록 제외"),180,210,17 if id>=10 else 21,TEXT,0,true)
-			txt(game.detail(),180,251,14,MUTED)
-			txt(account.reward,180,281,15,GOLD,0,true)
-			txt("개인 최고 기록 경신!" if best else "개인 최고 기록",180,319,16,ACCENT)
-			txt(measure(id,record(id),true),180,353,16)
+			DisplayUI.result(self,180)
 			if previous and last and id>=10:
 				txt("이전 최고   "+measure(id,previous),180,401,13,MUTED)
 			elif previous and last:
@@ -743,24 +743,23 @@ func _draw():
 				txt("이전 최고 대비  "+("%+.3f초"%(diff/1000.0) if id==4 else "%+d"%diff),180,401,13,MUTED)
 		else:
 			var select_cube=id==4 and state=="ready"
-			txt("일시 정지" if state=="paused" else "게임 방법",180,147 if select_cube else 165,17,GOLD)
-			for j in 3:txt(GUIDE[id][j],180,179+j*26 if select_cube else 217+j*34,13 if id>=10 else 14)
+			DisplayUI.guide(self,180,select_cube)
 			if state=="ready":
 				if select_cube:txt("섞기 횟수 선택    ·    %d / 9단계"%(modes[4]+1),180,263,14,ACCENT)
 				if MODES.has(id):
 					for i in MODES[id].size():button(option(i),MODES[id][i],modes[id]==i)
-				txt("최고    "+measure(id,record(id),true),180,425 if select_cube else 414,14,MUTED)
+				DisplayUI.best_strip(self,425 if select_cube else 414)
 				var legacy="%d/%d"%[id,modes[id]]
 				if id not in [0,4] and records.has(legacy):
-					txt("이전 규칙 최고    "+measure(id,records[legacy]),180,315 if id==5 else 364,13,MUTED)
+					txt("이전 규칙 최고    "+measure(id,records[legacy]),180,315 if MODES.has(id) else 364,13,MUTED)
 				if id==0 and records.has("0/0"):
 					txt("이전 코스 최고    "+measure(0,records["0/0"]),180,365,13,MUTED)
 			else:button(Rect2(24,390,312,52),"처음부터")
 	draw_set_transform(layout.split)
 	if next_cube():
-		button(Rect2(24,458,312,52),"다음 단계   ·   "+MODES[4][modes[4]+1]+" 섞기",true)
-		button(Rect2(24,522,151,48),"다시 하기")
-		button(Rect2(185,522,151,48),"목록으로")
+		button(Rect2(24,458,312,52),"다음 단계   ·   "+MODES[4][modes[4]+1]+" 섞기",true,layout.split)
+		button(Rect2(24,522,151,48),"다시 하기",false,layout.split)
+		button(Rect2(185,522,151,48),"목록으로",false,layout.split)
 		return
-	button(Rect2(24,458,312,52),{"ready":"시작","paused":"계속하기","over":"다시 하기"}[state],true)
-	button(Rect2(24,522,312,48),"목록으로")
+	button(Rect2(24,458,312,52),{"ready":"시작","paused":"계속하기","over":"다시 하기"}[state],true,layout.split)
+	button(Rect2(24,522,312,48),"목록으로",false,layout.split)

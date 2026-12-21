@@ -62,12 +62,60 @@ dialog small{font-size:12px;color:var(--muted)}
 #jm-bday,#jm-bonus{color:#ffda72}
 @media(max-width:365px){body:has(#jm:not([hidden])) .brand svg{display:none}}
 @media(max-height:510px){body:has(#jm:not([hidden])):not(:fullscreen) header{display:flex;height:36px}}
+#rank-open{color:#281b22;background:#ffce56;border-bottom:3px solid #ed452d;padding:0 8px;min-height:32px;font-weight:800}
+#rank-open:is(:hover,:focus-visible){background:#fff9e9}
+#ranking{--paper:#fff9e9;--gold:#ffce56;--red:#ed452d;--dark:#281b22;--mint:#52d3b5;--brown:#775445;
+  width:min(448px,96vw);max-width:96vw;padding:14px;background:var(--ink);border:0;box-shadow:0 8px 0 #130e10;
+  color:var(--paper);font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+#ranking[open]{display:flex;flex-direction:column;gap:0;max-height:94dvh}
+#ranking .row{display:flex;align-items:center;gap:8px;flex:none}
+#ranking .rank-head{margin-bottom:14px}
+#ranking h2{display:flex;align-items:center;gap:9px;margin:0 auto 0 0;letter-spacing:-.5px}
+#ranking h2 svg{width:34px;height:34px;padding:5px;background:var(--red);stroke:var(--paper);stroke-width:1.9;fill:none}
+#ranking h2::after{content:"";width:43px;height:17px;background:repeating-linear-gradient(90deg,var(--gold) 0 2px,transparent 2px 4px,var(--gold) 4px 5px,transparent 5px 7px,var(--gold) 7px 11px,transparent 11px 13px)}
+#ranking select,#ranking button{border-radius:0;min-width:0;font:inherit;font-weight:700;font-size:14px;color:var(--dark);background:var(--paper);border:0;padding:8px}
+#ranking select{flex:1;min-height:40px;color-scheme:light}
+#ranking button{flex:none;font-size:12px;min-height:34px;padding-inline:11px}
+#ranking button:is(:hover,:active),#ranking select:hover{background:var(--gold)}
+#ranking :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#rank-mode{max-width:43%}
+#rank-rule,#rank-state{line-height:1.5;font-size:12px;color:#ebd4c0;margin:8px 0;flex:none}
+#rank-rule{padding-left:2px}
+#rank-state{margin-right:auto;flex:1}
+#ranking .rank-status{margin:6px 0}
+#ranking #rank-refresh{color:var(--gold);background:#422c27;border:1px solid #82584a}
+#ranking #rank-refresh:hover{background:var(--gold);color:var(--dark)}
+#rank-self{display:grid;grid-template-columns:64px 1fr;align-items:stretch;flex:none;background:var(--gold);color:var(--dark);font-size:13px;font-weight:700;line-height:1.55}
+#rank-self .stub{display:grid;align-content:center;text-align:center;position:relative;background:var(--mint);border-right:2px dashed #281b2280;padding:10px 2px}
+#rank-self .stub::before,#rank-self .stub::after{content:"";position:absolute;right:-6px;width:10px;height:10px;background:var(--ink);border-radius:50%}
+#rank-self .stub::before{top:-5px}#rank-self .stub::after{bottom:-5px}
+#rank-self .record{padding:10px 13px;align-self:center}
+#rank-self strong{font-size:20px;margin-right:6px}
+#rank-self .record div{font-size:12px}
+#rank-list{min-height:min(134px,36dvh);overflow-y:auto;max-height:46dvh;overscroll-behavior:contain;scrollbar-color:var(--gold) #422c27;scrollbar-width:thin}
+#rank-list:empty{display:none}
+#ranking .line{display:grid;grid-template-columns:54px minmax(73px,1fr) minmax(0,1.24fr);align-items:center;font-size:13px;background:var(--paper);color:var(--dark);margin-bottom:5px;min-height:52px}
+#ranking .line:last-child{margin-bottom:0}
+#ranking .line>b{background:#f3dfb9;align-self:stretch;display:grid;place-items:center;text-align:center;border-right:2px dashed #77544580;font-size:14px;padding:4px}
+#ranking .line[data-place="1"]>b{background:var(--gold)}
+#ranking .line[data-place="2"]>b{background:#c9d6dc}
+#ranking .line[data-place="3"]>b{background:#f5ae7f}
+#ranking .line>span{padding:6px 0 6px 12px;font-weight:650}
+#ranking .line>strong{padding:6px 12px 6px 0;text-align:right;font-size:16px}
+#ranking .line small{display:block;font-size:11px;font-weight:500;color:var(--brown)}
+#ranking .mine{background:#d4f7ea;box-shadow:inset -5px 0 var(--mint)}
+#ranking .mine>span{font-weight:900;color:#08574c}
+@media(max-width:390px){body:has(#rank-open:not([hidden])) .brand{font-size:12px}nav{gap:1px;padding:0 4px}#ranking{padding:10px}#ranking .line{grid-template-columns:46px minmax(70px,1fr) minmax(0,1.3fr)}#ranking .line>span{padding-left:7px}}
+@media(max-height:460px){#ranking .rank-head{margin-bottom:6px}#ranking .rank-status{margin:2px 0}#rank-rule{margin:4px 0}#rank-self .record{padding:4px 12px}}
+@media(max-width:315px){body:has(#rank-open:not([hidden])) .brand{display:none}}
+:fullscreen body:is([data-screen="over"],[data-screen="ready"],[data-screen="menu"],[data-screen="lobby"]):has(#rank-open:not([hidden])) header{display:flex;height:40px}
 </style>
 </head>
 <body data-ready="0">
 <header>
 <nav aria-label="오락실 도구">
 <strong class="brand">@@LOGO@@골목 오락실</strong>
+<button id="rank-open" hidden>랭킹</button>
 <button id="jm" aria-label="수련 수첩과 저장 상태" hidden>수련 수첩</button>
 <button id="help" aria-label="조작 안내"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M7.6 7.3a2.5 2.5 0 1 1 4 2c-1 .6-1.6 1.2-1.6 2.3M10 13.5v1.6"/></svg><span>조작 안내</span></button>
 <button id="full" aria-label="전체 화면"><svg viewBox="0 0 20 20"><path d="M3 8V3H8 M12 3h5V8 M17 12v5H12 M8 17H3V12"/></svg><span>전체 화면</span></button>
@@ -85,6 +133,14 @@ dialog small{font-size:12px;color:var(--muted)}
 </div>
 </div>
 </main>
+<dialog id="ranking" aria-labelledby="rank-title">
+<div class="row rank-head"><h2 id="rank-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1 8-5 4-5-4zM6 6H2v4l5 2m11-6h4v4l-5 2m-5 4v4m-5 1h10"/></svg>도장 랭킹</h2><button id="rank-close">닫기 ✕</button></div>
+<div class="row"><select id="rank-game" aria-label="게임 선택"></select><select id="rank-mode" aria-label="모드 선택"></select></div>
+<p id="rank-rule"></p>
+<div id="rank-self"></div>
+<div class="row rank-status"><p id="rank-state" role="status"></p><button id="rank-refresh">새로고침</button></div>
+<div id="rank-list"></div>
+</dialog>
 <dialog id="notebook" aria-labelledby="jm-title">
 <h2 id="jm-title">수련 수첩</h2>
 <strong id="jm-tier"></strong>

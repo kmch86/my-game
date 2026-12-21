@@ -138,6 +138,18 @@ async function main(){
  const replay=(await all()).filter(m=>m.type==='jm-save').pop();
  assert.deepEqual(replay.rec,finished.rec);assert.deepEqual(replay.data.arcade.records,finished.data.arcade.records);
  console.log('PASS runner finish, summary and record restore');
+ await f.locator('#rank-open').click();
+ await until('jm-rank-get');
+ const rank=(await all()).filter(m=>m.type==='jm-rank-get').pop();
+ assert.equal(rank.board,'runner/2');
+ await page.evaluate(({rank,game})=>{
+   const send=fields=>document.querySelector('iframe').contentWindow.postMessage({...rank,type:'jm-rank-result',total:0,rows:[],me:null,...fields},game);
+   send({kid:'000000000000'});send({request:rank.request+1});send({board:'4/0'});
+ },{rank,game});
+ await f.locator('#rank-state').getByText(/응답이 없어요/).waitFor({timeout:12000});
+ assert((await f.locator('#rank-self').innerText()).includes(String(finished.rec.best[0].s)+'점'));
+ await f.locator('#rank-close').click();
+ console.log('PASS old notebook fallback and ignored mismatched replies');
  await load(idA,null,host,'error');
  assert((await all()).every(m=>m.type==='jm-hello'));assert((await all()).length>=2);
  console.log('PASS no profile, no overwrite');
@@ -145,6 +157,7 @@ async function main(){
  assert(!(await all()).some(m=>m.type==='jm-save'));
  console.log('PASS corrupt save protected');
  await load('BAD');
+ assert.equal(await f.locator('#rank-open').isVisible(),false);
  assert.equal((await all()).length,0);assert.equal(await f.locator('#jm').isVisible(),false);
  await load(idA,sample,'https://untrusted.invalid');
  assert.equal((await all()).length,0);

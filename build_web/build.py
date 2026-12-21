@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import uuid
 import zipfile
+from rank.catalog import catalog
 
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
@@ -70,7 +71,11 @@ def assemble(export, target, version):
                         (export / 'index.html').read_text(encoding='utf8'))[1])
     icon = (GAME / 'golmok.svg').read_text(encoding='utf8').strip()
     boot = (HERE / 'boot.js').read_text(encoding='utf8').replace('@@CONFIG@@', json.dumps(config))
-    boot = boot.replace('@@NOTEBOOK@@', (HERE / 'notebook.js').read_text(encoding='utf8'))
+    definitions = json.loads((HERE / 'rank/boards.json').read_text(encoding='utf8'))
+    if definitions != catalog(GAME):
+        raise ValueError('Run python build_web/rank/catalog.py after changing game rules')
+    ranks = (HERE / 'leaderboard.js').read_text(encoding='utf8').replace('@@BOARDS@@',json.dumps(definitions,ensure_ascii=False))
+    boot = boot.replace('@@NOTEBOOK@@', ranks + '\n' + (HERE / 'notebook.js').read_text(encoding='utf8'))
     shell = (HERE / 'shell.html').read_text(encoding='utf8')
     shell = shell.replace('@@ICON@@', encode(icon.encode())).replace('@@LOGO@@', icon).replace('@@BOOT@@', boot)
     notice = ((GAME / 'fonts/OFL.txt').read_text(encoding='utf-8-sig') + '\n\n' +

@@ -13,7 +13,7 @@ static func shape(l,points,c):
 	for i in range(0,points.size(),2):polygon.append(Vector2(points[i],points[i+1]))
 	l.ui.draw_colored_polygon(polygon,c)
 	polygon.append(polygon[0])
-	l.line(polygon,c,.75)
+	l.line(polygon,Color("593c35"),.9)
 
 # Single-colour slot symbols keep empty equipment distinct from owned pieces.
 # All paths fit in a 24 x 24 square above the label.
@@ -53,7 +53,7 @@ static func paint(l,p,id,scale):
 	if slot in [3,4]:tint=l.account.colors()[slot-3]
 	match id:
 		0:
-			l.ui.draw_arc(Vector2(0,1),10,PI,TAU,24,PAPER,2.5,true)
+			l.ui.draw_arc(Vector2(0,1),10,PI,TAU,24,NAVY,2.5,true)
 			for s in [-1,1]:
 				l.panel(Rect2(s*10-3,0,6,9),SUN)
 				l.panel(Rect2(s*7-2,-1,4,11),NAVY)
@@ -69,14 +69,14 @@ static func paint(l,p,id,scale):
 			l.disc(Vector2(0,1),2.4,RED)
 			for pt in [Vector2(-11,-6),Vector2(0,-10),Vector2(11,-6)]:l.disc(pt,1.7,PAPER)
 		3,4:
-			l.line([Vector2(-13,-3),Vector2(-9,-2),Vector2(9,-2),Vector2(13,-3)],PAPER,2)
+			l.line([Vector2(-13,-3),Vector2(-9,-2),Vector2(9,-2),Vector2(13,-3)],NAVY,2)
 			for s in [-1,1]:
 				var center=Vector2(6*s,1)
 				if id==4:l.disc(center,5.5,BLUE)
-				l.ring(center,5,PAPER if id==3 else INK,1.8)
+				l.ring(center,5,NAVY if id==3 else INK,1.8)
 				if id==4:l.line([center+Vector2(-3,1),center+Vector2(0,-2)],PAPER,1.3)
 		5:
-			l.ring(Vector2(0,-7),5,PAPER,1.8)
+			l.ring(Vector2(0,-7),5,NAVY,1.8)
 			l.panel(Rect2(-10,-8,20,20),SUN)
 			l.panel(Rect2(-8,1,16,9),NAVY)
 			l.panel(Rect2(-3,-5,6,3),INK)

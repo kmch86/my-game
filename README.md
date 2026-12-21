@@ -1,5 +1,9 @@
 # 골목 오락실
 
+## 도장 랭킹
+
+0.7.6부터 수련 수첩에서 **랭킹**을 눌러 게임별·모드별 순위를 확인할 수 있습니다. [수첩 서버 연결, 데모와 테스트 안내](build_web/rank/README.md)를 참고하세요.
+
 Godot 4.8 stable에서 project.godot을 엽니다. Main.tscn과 루트의 스크립트, games, models, fonts 디렉터리는 원본 리소스 경로를 유지합니다.
 
 ## 수련 수첩

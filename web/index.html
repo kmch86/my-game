@@ -62,6 +62,53 @@ dialog small{font-size:12px;color:var(--muted)}
 #jm-bday,#jm-bonus{color:#ffda72}
 @media(max-width:365px){body:has(#jm:not([hidden])) .brand svg{display:none}}
 @media(max-height:510px){body:has(#jm:not([hidden])):not(:fullscreen) header{display:flex;height:36px}}
+#rank-open{color:#281b22;background:#ffce56;border-bottom:3px solid #ed452d;padding:0 8px;min-height:32px;font-weight:800}
+#rank-open:is(:hover,:focus-visible){background:#fff9e9}
+#ranking{--paper:#fff9e9;--gold:#ffce56;--red:#ed452d;--dark:#281b22;--mint:#52d3b5;--brown:#775445;
+  width:min(448px,96vw);max-width:96vw;padding:14px;background:var(--ink);border:0;box-shadow:0 8px 0 #130e10;
+  color:var(--paper);font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+#ranking[open]{display:flex;flex-direction:column;gap:0;max-height:94dvh}
+#ranking .row{display:flex;align-items:center;gap:8px;flex:none}
+#ranking .rank-head{margin-bottom:14px}
+#ranking h2{display:flex;align-items:center;gap:9px;margin:0 auto 0 0;letter-spacing:-.5px}
+#ranking h2 svg{width:34px;height:34px;padding:5px;background:var(--red);stroke:var(--paper);stroke-width:1.9;fill:none}
+#ranking h2::after{content:"";width:43px;height:17px;background:repeating-linear-gradient(90deg,var(--gold) 0 2px,transparent 2px 4px,var(--gold) 4px 5px,transparent 5px 7px,var(--gold) 7px 11px,transparent 11px 13px)}
+#ranking select,#ranking button{border-radius:0;min-width:0;font:inherit;font-weight:700;font-size:14px;color:var(--dark);background:var(--paper);border:0;padding:8px}
+#ranking select{flex:1;min-height:40px;color-scheme:light}
+#ranking button{flex:none;font-size:12px;min-height:34px;padding-inline:11px}
+#ranking button:is(:hover,:active),#ranking select:hover{background:var(--gold)}
+#ranking :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#rank-mode{max-width:43%}
+#rank-rule,#rank-state{line-height:1.5;font-size:12px;color:#ebd4c0;margin:8px 0;flex:none}
+#rank-rule{padding-left:2px}
+#rank-state{margin-right:auto;flex:1}
+#ranking .rank-status{margin:6px 0}
+#ranking #rank-refresh{color:var(--gold);background:#422c27;border:1px solid #82584a}
+#ranking #rank-refresh:hover{background:var(--gold);color:var(--dark)}
+#rank-self{display:grid;grid-template-columns:64px 1fr;align-items:stretch;flex:none;background:var(--gold);color:var(--dark);font-size:13px;font-weight:700;line-height:1.55}
+#rank-self .stub{display:grid;align-content:center;text-align:center;position:relative;background:var(--mint);border-right:2px dashed #281b2280;padding:10px 2px}
+#rank-self .stub::before,#rank-self .stub::after{content:"";position:absolute;right:-6px;width:10px;height:10px;background:var(--ink);border-radius:50%}
+#rank-self .stub::before{top:-5px}#rank-self .stub::after{bottom:-5px}
+#rank-self .record{padding:10px 13px;align-self:center}
+#rank-self strong{font-size:20px;margin-right:6px}
+#rank-self .record div{font-size:12px}
+#rank-list{min-height:min(134px,36dvh);overflow-y:auto;max-height:46dvh;overscroll-behavior:contain;scrollbar-color:var(--gold) #422c27;scrollbar-width:thin}
+#rank-list:empty{display:none}
+#ranking .line{display:grid;grid-template-columns:54px minmax(73px,1fr) minmax(0,1.24fr);align-items:center;font-size:13px;background:var(--paper);color:var(--dark);margin-bottom:5px;min-height:52px}
+#ranking .line:last-child{margin-bottom:0}
+#ranking .line>b{background:#f3dfb9;align-self:stretch;display:grid;place-items:center;text-align:center;border-right:2px dashed #77544580;font-size:14px;padding:4px}
+#ranking .line[data-place="1"]>b{background:var(--gold)}
+#ranking .line[data-place="2"]>b{background:#c9d6dc}
+#ranking .line[data-place="3"]>b{background:#f5ae7f}
+#ranking .line>span{padding:6px 0 6px 12px;font-weight:650}
+#ranking .line>strong{padding:6px 12px 6px 0;text-align:right;font-size:16px}
+#ranking .line small{display:block;font-size:11px;font-weight:500;color:var(--brown)}
+#ranking .mine{background:#d4f7ea;box-shadow:inset -5px 0 var(--mint)}
+#ranking .mine>span{font-weight:900;color:#08574c}
+@media(max-width:390px){body:has(#rank-open:not([hidden])) .brand{font-size:12px}nav{gap:1px;padding:0 4px}#ranking{padding:10px}#ranking .line{grid-template-columns:46px minmax(70px,1fr) minmax(0,1.3fr)}#ranking .line>span{padding-left:7px}}
+@media(max-height:460px){#ranking .rank-head{margin-bottom:6px}#ranking .rank-status{margin:2px 0}#rank-rule{margin:4px 0}#rank-self .record{padding:4px 12px}}
+@media(max-width:315px){body:has(#rank-open:not([hidden])) .brand{display:none}}
+:fullscreen body:is([data-screen="over"],[data-screen="ready"],[data-screen="menu"],[data-screen="lobby"]):has(#rank-open:not([hidden])) header{display:flex;height:40px}
 </style>
 </head>
 <body data-ready="0">
@@ -76,6 +123,7 @@ dialog small{font-size:12px;color:var(--muted)}
 <circle cx="78" cy="69" r="7" fill="#ffda72"/>
 <circle cx="94" cy="55" r="7" fill="#ff7286"/>
 </svg>골목 오락실</strong>
+<button id="rank-open" hidden>랭킹</button>
 <button id="jm" aria-label="수련 수첩과 저장 상태" hidden>수련 수첩</button>
 <button id="help" aria-label="조작 안내"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M7.6 7.3a2.5 2.5 0 1 1 4 2c-1 .6-1.6 1.2-1.6 2.3M10 13.5v1.6"/></svg><span>조작 안내</span></button>
 <button id="full" aria-label="전체 화면"><svg viewBox="0 0 20 20"><path d="M3 8V3H8 M12 3h5V8 M17 12v5H12 M8 17H3V12"/></svg><span>전체 화면</span></button>
@@ -101,6 +149,14 @@ dialog small{font-size:12px;color:var(--muted)}
 </div>
 </div>
 </main>
+<dialog id="ranking" aria-labelledby="rank-title">
+<div class="row rank-head"><h2 id="rank-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1 8-5 4-5-4zM6 6H2v4l5 2m11-6h4v4l-5 2m-5 4v4m-5 1h10"/></svg>도장 랭킹</h2><button id="rank-close">닫기 ✕</button></div>
+<div class="row"><select id="rank-game" aria-label="게임 선택"></select><select id="rank-mode" aria-label="모드 선택"></select></div>
+<p id="rank-rule"></p>
+<div id="rank-self"></div>
+<div class="row rank-status"><p id="rank-state" role="status"></p><button id="rank-refresh">새로고침</button></div>
+<div id="rank-list"></div>
+</dialog>
 <dialog id="notebook" aria-labelledby="jm-title">
 <h2 id="jm-title">수련 수첩</h2>
 <strong id="jm-tier"></strong>
@@ -134,7 +190,7 @@ dialog small{font-size:12px;color:var(--muted)}
 const byId = name=>document.getElementById(name);
 const canvas=byId('canvas'), stage=byId('cover'), guide=byId('guide');
 const offline=false;
-const config={"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 48979996, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
+const config={"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 49007732, "index.wasm": 32012415}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4};
 let currentScreen='', engine, watchdog, nextFrame=0;
 const fit=()=>{
     const r=canvas.getBoundingClientRect();
@@ -218,6 +274,111 @@ const onPrint=(...args)=>{
     }else if(s.includes('GOLMOK_READY'))ready();
     else console.log(...args);
 };
+// No account identifiers or arbitrary user-supplied names in rendered rows.
+function leaderboard(send){
+    const boards=[{"name": "무한 러너", "units": ["점", "px"], "modes": [{"label": "기본", "key": "runner/2"}]}, {"name": "슈팅 게임", "units": ["점", "초"], "modes": [{"label": "기본", "key": "v3/1/0"}]}, {"name": "버블 슈터", "units": ["점", "단계"], "modes": [{"label": "기본", "key": "v3/2/0"}]}, {"name": "과일 합치기", "units": ["점", "수박"], "modes": [{"label": "기본", "key": "v3/3/0"}]}, {"name": "트위스티 퍼즐", "units": ["-초", "-회"], "modes": [{"label": "1회", "key": "v3/4/0"}, {"label": "2회", "key": "v3/4/1"}, {"label": "3회", "key": "4/0"}, {"label": "5회", "key": "v3/4/3"}, {"label": "7회", "key": "v3/4/4"}, {"label": "10회", "key": "4/1"}, {"label": "15회", "key": "v3/4/6"}, {"label": "20회", "key": "v3/4/7"}, {"label": "25회", "key": "4/2"}]}, {"name": "매치 3 퍼즐", "units": ["점", "연쇄"], "modes": [{"label": "기본 · 4→5종", "key": "v3/5/0"}, {"label": "도전 · 5→6종", "key": "v3/5/1"}]}, {"name": "과일 썰기", "units": ["점", "한 획"], "modes": [{"label": "기본", "key": "v3/6/0"}]}, {"name": "줄넘기", "units": ["회", "완벽"], "modes": [{"label": "기본", "key": "v3/7/0"}]}, {"name": "스네이크 게임", "units": ["칸", "-초"], "modes": [{"label": "기본", "key": "v3/8/0"}]}, {"name": "핑퐁 게임", "units": ["-실점", "-초"], "modes": [{"label": "기본", "key": "v3/9/0"}]}, {"name": "두더지 잡기", "units": ["점", "-실수"], "modes": [{"label": "기본", "key": "arc1/10/0"}]}, {"name": "장애물 피하기", "units": ["초", "첫 충돌"], "modes": [{"label": "기본", "key": "arc1/11/0"}]}, {"name": "벽돌 깨기", "units": ["점", "-초"], "modes": [{"label": "기본", "key": "arc1/12/0"}]}, {"name": "탑 쌓기", "units": ["층", "완벽"], "modes": [{"label": "기본", "key": "arc1/13/0"}]}, {"name": "수직 점프", "units": ["px", "-착지"], "modes": [{"label": "기본", "key": "arc1/14/0"}]}, {"name": "풍선 터뜨리기", "units": ["점", "연속"], "modes": [{"label": "기본", "key": "arc1/15/0"}]}, {"name": "낚시", "units": ["점", "마리"], "modes": [{"label": "기본", "key": "arc1/16/0"}]}, {"name": "균형 잡기", "units": ["점", "안정"], "modes": [{"label": "기본", "key": "arc1/17/0"}]}, {"name": "물건 받아내기", "units": ["점", "-놓침"], "modes": [{"label": "기본", "key": "arc1/18/0"}]}, {"name": "반응속도 테스트", "units": ["-ms", "-실패"], "modes": [{"label": "기본", "key": "arc1/19/0"}]}, {"name": "카드 짝 맞추기", "units": ["점", "-시도"], "modes": [{"label": "기본", "key": "arc1/20/0"}]}, {"name": "순서 기억하기", "units": ["길이", "-초"], "modes": [{"label": "기본", "key": "arc1/21/0"}]}, {"name": "슬라이딩 퍼즐", "units": ["-초", "-이동"], "modes": [{"label": "기본", "key": "arc1/22/0"}]}, {"name": "지뢰 찾기", "units": ["-초", "-표시"], "modes": [{"label": "기본", "key": "arc1/23/0"}]}, {"name": "스도쿠", "units": ["-초", "-수정"], "modes": [{"label": "4 × 4", "key": "arc1/24/0"}, {"label": "6 × 6", "key": "arc1/24/1"}]}, {"name": "노노그램", "units": ["-초", "-삭제"], "modes": [{"label": "5 × 5", "key": "arc1/25/0"}, {"label": "10 × 10", "key": "arc1/25/1"}, {"label": "15 × 15", "key": "arc1/25/2"}]}, {"name": "미로 탈출", "units": ["-초", "-이동"], "modes": [{"label": "기본 · 9 × 9", "key": "arc1/26/0"}, {"label": "도전 · 13 × 13", "key": "arc1/26/1"}]}, {"name": "파이프 연결", "units": ["-회", "-초"], "modes": [{"label": "5 × 5", "key": "arc1/27/0"}, {"label": "분기 · 6 × 6", "key": "arc1/27/1"}]}, {"name": "다른 그림 찾기", "units": ["점", "-오답"], "modes": [{"label": "기본", "key": "arc1/28/0"}]}, {"name": "숫자 순서 누르기", "units": ["-초", "-오답"], "modes": [{"label": "기본", "key": "arc1/29/0"}]}, {"name": "농구 자유투", "units": ["점", "연속"], "modes": [{"label": "기본", "key": "arc1/30/0"}]}, {"name": "양궁", "units": ["점", "만점"], "modes": [{"label": "기본", "key": "arc1/31/0"}]}, {"name": "다트", "units": ["점", "보너스"], "modes": [{"label": "기본", "key": "arc1/32/0"}]}, {"name": "볼링", "units": ["점", "스트라이크"], "modes": [{"label": "기본", "key": "arc1/33/0"}]}, {"name": "미니 골프", "units": ["-타", "-초"], "modes": [{"label": "기본", "key": "arc1/34/0"}]}, {"name": "승부차기", "units": ["결과", "득실", "선방"], "modes": [{"label": "기본", "key": "arc1/35/0"}]}, {"name": "샌드백 치기", "units": ["점", "콤보"], "modes": [{"label": "기본", "key": "arc1/36/0"}]}, {"name": "역도", "units": ["kg", "-실패"], "modes": [{"label": "기본", "key": "arc1/37/0"}]}, {"name": "멀리뛰기", "units": ["px", "차점"], "modes": [{"label": "기본", "key": "arc1/38/0"}]}, {"name": "당구", "units": ["점", "-타"], "modes": [{"label": "기본", "key": "arc1/39/0"}]}];
+    const el=name=>byId('rank-'+name);
+    const dialog=byId('ranking'),game=el('game'),mode=el('mode'),list=el('list');
+    let snapshot={},sequence=0,pending=null,timer,dirty=false;
+    const selected=()=>boards[game.selectedIndex];
+    const key=()=>selected().modes[mode.selectedIndex].key;
+    const unit=u=>u.replace(/^-/,'');
+    const label=(u,n)=>{
+        const name=unit(u);
+        if(name==='결과')return ['패배','무승부','승리'][n];
+        if(name==='득실')return '득실 '+(n>0?'+':'')+n;
+        if(name==='초'||name==='첫 충돌'||name==='안정')
+            return (name==='초'?'':name+' ')+(n/1000).toFixed(3)+'초';
+        if(['점','px','타','회','칸','kg','실점','층','ms','단계','마리','연쇄'].includes(name))return n+name;
+        if(name==='차점')return '차점 '+n+'px';
+        return name+' '+n;
+    };
+    const desc=values=>values.map((n,i)=>label(selected().units[i],n)).join(' · ');
+    const own=()=>snapshot.records?.[key()];
+    function personal(title,place,detail){
+        const box=el('self');
+        box.replaceChildren();
+        append('span',title,box).className='stub';
+        const record=append('div','',box);
+        record.className='record';
+        if(place)append('strong',place,record);
+        append('span',detail,record);
+        return record;
+    }
+    const mine=()=>own()?personal('내 최고','',desc(own())):personal('내 기록','','기록 없음 · 첫 도전 후 등록돼요');
+    const integer=(n,min=0,max=2147483647)=>Number.isInteger(n)&&n>=min&&n<=max;
+    const valid=row=>row && integer(row.place,1) && integer(row.alias,1,99999999) &&
+        Array.isArray(row.values) && row.values.length===selected().units.length &&
+        row.values.every((n,i)=>integer(n,unit(selected().units[i])==='득실'?-8:0,
+            unit(selected().units[i])==='결과'?2:2147483647));
+    function append(tag,txt,parent){
+        const node=document.createElement(tag);node.textContent=txt;parent.append(node);return node;
+    }
+    function cancel(){clearTimeout(timer);pending=null}
+    function message(s){el('state').textContent=s}
+    function load(){
+        cancel();list.replaceChildren();list.scrollTop=0;
+        const units=selected().units;
+        el('rule').textContent=units.map((u,i)=>(i?'동점 시 ':'')+unit(u)+(u.startsWith('-')?' ↓':' ↑')).join('　·　');
+        mine();
+        message(dirty?'기록 저장 중 · 완료되면 갱신합니다':'도장 기록을 불러오는 중…');
+        pending={request:++sequence,board:key()};
+        send('jm-rank-get',pending);
+        timer=setTimeout(()=>{cancel();message('수첩의 랭킹 응답이 없어요. 내 기록만 표시합니다.')},6000);
+    }
+    function receive(d){
+        if(!dialog.open||!pending||d.request!==pending.request||d.board!==pending.board)return;
+        cancel();
+        if(d.error||!integer(d.total)||!Array.isArray(d.rows)||d.rows.length!==Math.min(d.total,20)||
+           !d.rows.every(r=>valid(r)&&r.place<=d.total)||
+           (d.me!==null&&(!valid(d.me)||d.me.place>d.total))){
+            message('순위를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.');return;
+        }
+        const me=d.me;
+        const record=me?personal('내 순위',me.place+'위','/ '+d.total+'명'):null;
+        if(me)append('div',desc(me.values),record);
+        else if(!own())personal('내 순위','','미참가 · 기록을 남겨 보세요');
+        const newer=own()&&(!me||JSON.stringify(me.values)!==JSON.stringify(own()));
+        if(newer && me)append('div','기기 기록　'+desc(own()),record);
+        message(dirty?'저장 완료 후 갱신합니다':newer?'수첩과 기기 기록이 달라요. 저장 후 새로고침하세요.':
+            d.total?'참가 '+d.total+'명 · 상위 '+d.rows.length+'명 · 동점은 공동 순위':'아직 등록된 기록이 없어요.');
+        list.replaceChildren();
+        for(const r of d.rows){
+            const isMe=me?.alias===r.alias;
+            const line=append('div','',list);line.className='line'+(isMe?' mine':'');
+            line.dataset.place=r.place;
+            append('b',r.place+'위',line);
+            append('span',(isMe?'나 · ':'')+'별 '+String(r.alias).padStart(4,'0'),line);
+            const score=append('strong',label(selected().units[0],r.values[0]),line);
+            append('small',r.values.slice(1).map((n,i)=>label(selected().units[i+1],n)).join(' · '),score);
+        }
+    }
+    function choose(){
+        mode.replaceChildren(...selected().modes.map(m=>new Option(m.label)));
+        mode.hidden=mode.options.length===1;
+        mode.selectedIndex=snapshot.modes?.[game.selectedIndex]??0;
+        if(mode.selectedIndex<0)mode.selectedIndex=0;
+        load();
+    }
+    game.replaceChildren(...boards.map((g,i)=>new Option(String(i+1).padStart(2,'0')+'　'+g.name)));
+    game.onchange=choose;mode.onchange=load;el('refresh').onclick=load;
+    el('open').onclick=()=>{
+        focusGame();pause();
+        if(['ready','play','paused','over'].includes(currentScreen))game.selectedIndex=Number(document.body.dataset.game);
+        if(game.selectedIndex<0)game.selectedIndex=0;
+        dialog.showModal();choose();
+    };
+    el('close').onclick=()=>dialog.close();
+    dialog.onclose=()=>{cancel();focusGame()};
+    return {
+        receive,
+        enable(){el('open').hidden=false},
+        local(arcade){snapshot=arcade||{}},
+        saving(){dirty=true},
+        saved(){dirty=false;if(dialog.open)load()}
+    };
+}
+
 // Trusted embedder origins only. Add a new HTTPS origin here when moving the notebook.
 const notebookSites=new Set(['https://jmgym-eight.vercel.app']);
 async function connectNotebook(){
@@ -230,8 +391,10 @@ async function connectNotebook(){
     const send=(type,extra={})=>window.parent.postMessage({...extra,type,v:1,kid},host);
     // Before an iframe can be closed, mirror the two async Godot files in one
     // browser write. This is optional on devices blocking third-party storage.
+    const ranks=leaderboard(send);
     const localKey='golmok:save:v1:'+kid;
     const cache=json=>{
+        ranks.local(JSON.parse(json).arcade);
         try{if(json.length<=48000)localStorage.setItem(localKey,json)}catch{}
     };
     const button=byId('jm'), badge=byId('jm-status'), dialog=byId('notebook');
@@ -241,6 +404,7 @@ async function connectNotebook(){
         if(event.origin!==host || event.source!==window.parent)return;
         const d=event.data;
         if(!d || typeof d!=='object' || d.kid!==kid || (d.v!==undefined && d.v!==1))return;
+        if(d.type==='jm-rank-result' && d.v===1 && packet)ranks.receive(d);
         if(d.type==='jm-profile' && d.v===1 && !packet){
             // Null means no save. A missing or corrupt save is not a new player.
             if(!Object.hasOwn(d,'save') || (d.save!==null && (typeof d.save!=='object' || Array.isArray(d.save))))return;
@@ -269,6 +433,7 @@ async function connectNotebook(){
         }
         if(d.type==='jm-save-ok' && waiting){
             waiting=false;clearTimeout(timer);
+            ranks.saved();
             status('저장 완료','수첩에서 게임 저장을 확인했어요.');
         }
         if(d.type==='jm-character-ok')byId('jm-photo').textContent='등급 카드에 캐릭터를 저장했어요.';
@@ -299,6 +464,7 @@ async function connectNotebook(){
         },
         cache,
         info(belt,bonus,perks){
+            ranks.enable();
             byId('jm-belt').textContent=belt;
             byId('jm-bonus').textContent=bonus;
             byId('jm-perks').textContent=perks;
@@ -310,6 +476,7 @@ async function connectNotebook(){
             }
             cache(JSON.stringify(data));
             waiting=true;
+            ranks.saving();
             clearTimeout(timer);
             status('저장 중','수첩의 저장 확인을 기다리고 있어요.');
             send('jm-save',{data,rec});

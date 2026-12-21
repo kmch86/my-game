@@ -10,8 +10,10 @@ async function connectNotebook(){
     const send=(type,extra={})=>window.parent.postMessage({...extra,type,v:1,kid},host);
     // Before an iframe can be closed, mirror the two async Godot files in one
     // browser write. This is optional on devices blocking third-party storage.
+    const ranks=leaderboard(send);
     const localKey='golmok:save:v1:'+kid;
     const cache=json=>{
+        ranks.local(JSON.parse(json).arcade);
         try{if(json.length<=48000)localStorage.setItem(localKey,json)}catch{}
     };
     const button=byId('jm'), badge=byId('jm-status'), dialog=byId('notebook');
@@ -21,6 +23,7 @@ async function connectNotebook(){
         if(event.origin!==host || event.source!==window.parent)return;
         const d=event.data;
         if(!d || typeof d!=='object' || d.kid!==kid || (d.v!==undefined && d.v!==1))return;
+        if(d.type==='jm-rank-result' && d.v===1 && packet)ranks.receive(d);
         if(d.type==='jm-profile' && d.v===1 && !packet){
             // Null means no save. A missing or corrupt save is not a new player.
             if(!Object.hasOwn(d,'save') || (d.save!==null && (typeof d.save!=='object' || Array.isArray(d.save))))return;
@@ -49,6 +52,7 @@ async function connectNotebook(){
         }
         if(d.type==='jm-save-ok' && waiting){
             waiting=false;clearTimeout(timer);
+            ranks.saved();
             status('저장 완료','수첩에서 게임 저장을 확인했어요.');
         }
         if(d.type==='jm-character-ok')byId('jm-photo').textContent='등급 카드에 캐릭터를 저장했어요.';
@@ -79,6 +83,7 @@ async function connectNotebook(){
         },
         cache,
         info(belt,bonus,perks){
+            ranks.enable();
             byId('jm-belt').textContent=belt;
             byId('jm-bonus').textContent=bonus;
             byId('jm-perks').textContent=perks;
@@ -90,6 +95,7 @@ async function connectNotebook(){
             }
             cache(JSON.stringify(data));
             waiting=true;
+            ranks.saving();
             clearTimeout(timer);
             status('저장 중','수첩의 저장 확인을 기다리고 있어요.');
             send('jm-save',{data,rec});

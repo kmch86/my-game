@@ -133,18 +133,18 @@ func release(l,id,p):
 
 func tile(l,id,pos,active):
 	var r=Rect2(pos,Vector2(48,48))
-	l.panel(r,l.wardrobe.SELECTED if active else l.wardrobe.CELL)
+	l.panel(r,l.Art.Y if active else l.Art.CREAM)
 	l.ui.draw_texture_rect_region(tiles,r,Rect2((id%16)*96,floori(id/16.)*96,96,96))
 	if active:
-		l.ui.draw_rect(r.grow(-1),l.TINT,false,2.)
+		l.ui.draw_rect(r.grow(-1),l.Art.RED,false,2.)
 		l.panel(Rect2(pos+Vector2(34,0),Vector2(14,14)),l.TINT)
 		l.icon(9,pos.x+41,pos.y+7,l.INK,.65)
 	return r
 
 func caption(l,y):
 	var id=l.account.appearance().hair
-	l.label("#%03d"%id,18,y,13,l.TINT,-1,true)
-	l.label(l.view.fitted.hair_book.names[id],60,y,15,l.LIGHT,-1,true)
+	l.label("#%03d"%id,18,y,13,l.TINT if expanded else l.Art.RUST,-1,true)
+	l.label(l.view.fitted.hair_book.names[id],60,y,15,l.LIGHT if expanded else l.Art.K,-1,true)
 
 func draw(l):
 	caption(l,458)
@@ -159,7 +159,7 @@ func draw(l):
 	l.btn(Rect2(16,538,88,34),"기본 헤어","hair_style",0,false,13)
 	l.btn(Rect2(111,538,88,34),"앞모습" if behind(l) else "뒷모습","hair_turn",0,false,13)
 	l.btn(Rect2(211,538,36,34),"‹","hair_page",-1,false,21)
-	l.label("%d / %d"%[page+1,ceili(order.size()/6.)],278,555,13,l.LIGHT,0,true)
+	l.label("%d / %d"%[page+1,ceili(order.size()/6.)],278,555,13,l.Art.K,0,true)
 	l.btn(Rect2(308,538,36,34),"›","hair_page",1,false,21)
 
 func gallery(l):
@@ -191,11 +191,11 @@ func colors(l):
 	var names=l.view.fitted.hair_book.colors
 	var title=DYES[picked] if picked<6 else names[picked-5]
 	if picked==0 and l.account.appearance().hair!=0:title=names[0]
-	l.label(title,180,457,14,l.LIGHT,0,true)
+	l.label(title,180,457,14,l.Art.K,0,true)
 	for i in 13:
 		var pos=Vector2(50+i*52,490) if i<6 else Vector2(42+(i-6)*46,542)
 		var c=l.account.hair_color(i)
-		l.ring(pos,19 if i==picked else 15,l.TINT if i==picked else l.EDGE,2)
+		l.ring(pos,19 if i==picked else 15,l.Art.RED if i==picked else l.Art.RULE,2)
 		l.disc(pos,15,c)
 		if i==picked:l.icon(9,pos.x,pos.y,l.INK if c.get_luminance()>.32 else l.LIGHT)
 		l.hit(Rect2(pos-Vector2(22,23),Vector2(44,46)),"paint",i)

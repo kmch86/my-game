@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Art=preload("res://ticket_art.gd")
 const Preview=preload("res://models/preview.gd")
 const TITLES=["골목 오락실","캐릭터 꾸미기","장비","스킬","업적"]
 const TABS=["홈","꾸미기","장비","스킬","업적"]
@@ -31,21 +32,12 @@ var toast=""
 var duration=0.0
 var inspection=preload("res://models/inspection.gd").new()
 var spin_to=null
-var halo=GradientTexture2D.new()
 var motion=preload("res://lobby_motion.gd").new()
 
 func setup(root,profile):
 	game=root
 	ui=root
 	account=profile
-	halo.width=384
-	halo.height=384
-	halo.fill=GradientTexture2D.FILL_RADIAL
-	halo.fill_from=Vector2(.5,.5)
-	halo.fill_to=Vector2(1,.5)
-	halo.gradient=Gradient.new()
-	halo.gradient.offsets=PackedFloat32Array([0.,.55,1.])
-	halo.gradient.colors=PackedColorArray([Color("984322"),Color("51271b"),Color(INK,0.)])
 	view=Preview.new()
 	ui.add_child(view)
 	view.setup()
@@ -357,9 +349,7 @@ func panel(r,c,border=Color.TRANSPARENT):
 	if c.a>0:ui.draw_rect(r,c)
 	if border.a>0:ui.draw_rect(r.grow(-.5),border,false,1.)
 func btn(r,title,action,i=0,selected=false,fs=14):
-	panel(r,TINT if selected else SURFACE,Color.TRANSPARENT if selected else EDGE)
-	var center=r.get_center()
-	label(title,center.x,center.y,fs,INK if selected else LIGHT,0,true)
+	Art.button(self,r,title,selected,fs,action!="")
 	if action!="":hit(r,action,i)
 func line(points,c,width=1.8):
 	ui.draw_polyline(PackedVector2Array(points),c,width,true)
@@ -409,13 +399,27 @@ func icon(k,x,y,c,scale=1.0):
 
 func header():
 	var inset=game.layout.pad if tab==0 else 0.
-	if tab==0:icon(5,30,31-inset,TINT,1.12)
+	if tab==0:
+		panel(Rect2(15,11-inset,34,32),Art.RED)
+		icon(5,32,27-inset,Art.PAPER,1.12)
+		label(TITLES[0],58,27-inset,24,Art.PAPER,-1,true)
+		Art.check(ui,184,21-inset,6,6,Art.Y)
+		return
 	var title="인벤토리" if tab==2 and wardrobe.catalog else TITLES[tab]
 	if hair.expanded:title="헤어 목록"
-	label(title,53 if tab==0 else 18,30-inset,21,LIGHT,-1,true)
+	var compact=tab==2 or hair.expanded
+	var x=12 if compact else 16
+	var width=26 if compact else 33
+	ui.box(x,13,width,33,Art.RED)
+	icon(tab,x+width*.5,29,Art.PAPER,.95 if compact else 1.1)
+	label(title,x+width+6,29,18 if compact else 20,Art.PAPER,-1,true)
+	if not compact:
+		if tab==1:Art.check(ui,181,24,6,6,Art.Y)
+		else:Art.barcode(ui,169,20,17,Art.Y)
 func wallet():
 	var y=30-(game.layout.pad if tab==0 else 0.)
-	panel(Rect2(231,y-15,73,31),SURFACE)
+	if tab==0:y-=3
+	panel(Rect2(231,y-15,73,31),SURFACE,EDGE)
 	icon(7,247,y,GOLD,.9)
 	label(account.data.coins,277,y,13,GOLD,0,true)
 	icon(6,326,y,DIM,.93)
@@ -431,20 +435,21 @@ func side_navigation():
 		var r=layout.rail_button(true,i)
 		var y=r.get_center().y
 		var selected=motion.active_colors[i]
-		var c=DIM.lerp(TINT,selected)
-		panel(r,SURFACE.lerp(Palette.SELECTED,selected))
-		if selected>0:ui.box(left,y-28,3,56,Color(TINT,selected))
+		var c=LIGHT.lerp(Art.K,selected)
+		panel(r,SURFACE.lerp(Art.Y,selected))
+		if selected>0:ui.box(left,y-28,3,56,Color(Art.RED,selected))
 		icon(i,left+32,y,c,1.1)
 		label(TABS[i],left+61,y,17,c,-1,true)
 		if i==4 and account.pending():disc(Vector2(r.end.x-18,y),4,game.RED)
 		r=layout.rail_button(false,i)
-		panel(r,SURFACE)
-		if i<4:
-			label(game.GROUPS[i],right+17,y,17,LIGHT,-1,true)
-			label("%02d – %02d"%[i*10+1,i*10+10],r.end.x-14,y,14,DIM,1)
-		else:
-			label("수집함",right+17,y,17,GOLD,-1,true)
-			label("›",r.end.x-17,y,20,GOLD,1)
+		panel(r,Art.PAPER)
+		var color=Palette.cover(i*10) if i<4 else Art.Y
+		ui.box(right,r.position.y,40,56,color)
+		if i<4:game.artwork.draw(ui,i*10,Vector2(right+20,y),35)
+		else:icon(4,right+20,y,INK)
+		for j in 8:ui.box(right+39,y-25+7*j,2,4,INK)
+		label(game.GROUPS[i] if i<4 else "수집함",right+52,y,16,INK,-1,true)
+		if i<4:label("%02d–%02d"%[i*10+1,i*10+10],r.end.x-9,y,12,INK,1,true)
 
 func nav():
 	if game.layout.wide:
@@ -456,11 +461,12 @@ func nav():
 	tab_width=area.size.x/TABS.size()
 	panel(area,Palette.GUTTER)
 	ui.box(start,top,area.size.x,1,EDGE)
-	panel(Rect2(start+(motion.indicator+.5)*tab_width-14,top,28,2),TINT)
+	panel(Rect2(start+motion.indicator*tab_width,top,tab_width,area.size.y),Art.Y)
+	ui.box(start+motion.indicator*tab_width,top,tab_width,3,Art.RED)
 	for i in TABS.size():
 		var cell=Rect2(start+i*tab_width,top,tab_width,area.size.y)
 		var x=cell.get_center().x
-		var c=DIM.lerp(TINT,motion.active_colors[i])
+		var c=LIGHT.lerp(Art.K,motion.active_colors[i])
 		icon(i,x,top+16,c,.97)
 		label(TABS[i],x,top+36,12,c,0,true)
 		hit(cell,"tab",i)
@@ -474,11 +480,11 @@ func stage():
 		var r=frame.size.y*minf(.40,.30*inspection.zoom)
 		var cx=frame.get_center().x
 		ui.draw_set_transform(Vector2(clampf(p.x,cx-35,cx+35),p.y),0,Vector2(1,.18))
-		disc(Vector2(0,24),r,Color(Color("4a261e"),motion.opacity))
-		disc(Vector2.ZERO,r,Color(Color("70371f"),motion.opacity))
+		disc(Vector2(0,24),r,Color(Art.RED if tab==0 else Color("4a261e"),motion.opacity))
+		disc(Vector2.ZERO,r,Color(Art.Y if tab==0 else Color("70371f"),motion.opacity))
 		ring(Vector2.ZERO,r,Color(TINT,motion.opacity),1.6)
 		ring(Vector2.ZERO,r*.84,Color(Color("c46129"),motion.opacity),1.7)
-		disc(Vector2.ZERO,r*.4,Color(Color("321c18"),motion.opacity))
+		disc(Vector2.ZERO,r*.4,Color(Art.BRICK if tab==0 else Color("321c18"),motion.opacity))
 		ui.draw_set_transform(Vector2.ZERO)
 	ui.draw_texture_rect(view.get_texture(),frame,false,Color(1,1,1,motion.opacity))
 
@@ -513,6 +519,7 @@ func home():
 	var pad=game.layout.pad
 	label("Lv. %d"%account.level(),19,60-pad,15,TINT,-1,true)
 	if account.member:
+		panel(Rect2(0,85-pad,360,25),Art.K)
 		var info=account.member
 		var tier=info.tier.n.left(6) if info.tier.n else "등급 %d"%info.tier.i
 		label(tier+("  ·  출석" if info.att.today else ""),170,60-pad,13,GOLD,0,true)
@@ -534,16 +541,21 @@ func home():
 		var close_up=inspection.zoom>1.01
 		var x=180+s*(158 if close_up else 121)
 		hit(Rect2(x-21,cy-30,42,60),"turn",s)
-		if close_up:panel(Rect2(x-16,cy-16,32,32),SURFACE)
-		else:ui.draw_arc(Vector2(180,cy),128,(-.19 if s>0 else PI-.19),(.19 if s>0 else PI+.19),16,EDGE,1.4,true)
-		var arm=5*ICON_SCALE
-		line([Vector2(x-s*arm,cy-arm),Vector2(x,cy),Vector2(x-s*arm,cy+arm)],DIM)
+		panel(Rect2(x-15,cy-17,30,34),Art.K,Art.PAPER)
+		var arm=5
+		line([Vector2(x-s*arm,cy-arm),Vector2(x,cy),Vector2(x-s*arm,cy+arm)],Art.Y,2.5)
 	zoom_hint(motion.bar_goal(0))
-	selector(467+pad)
+	for i in 2:
+		var r=Rect2(92+91*i,467+pad,85,35)
+		var active=account.data.sex==i
+		panel(r,Art.PAPER if active else SURFACE,Art.PAPER if active else EDGE)
+		label(["진","미나"][i],r.get_center().x,r.get_center().y,16,INK if active else LIGHT,0,true)
+		if active:ui.box(r.position.x+8,r.position.y+14,7,7,Art.RED)
+		hit(r,"sex",i)
 	var start=Rect2(18,516+pad,324,56)
-	panel(start,TINT)
-	icon(5,112,544+pad,INK,1.12)
-	label("미니게임 시작",201,543+pad,18,INK,0,true)
+	Art.admit(ui,start)
+	icon(5,48,544+pad,Art.PAPER,1.5)
+	label("미니게임 시작",180,543+pad,21,INK,0,true)
 	hit(start,"games")
 
 func style():
@@ -556,21 +568,21 @@ func style():
 	else:
 		btn(Rect2(15,62,89,32),"장비 착용  ›","tab",2,false,13)
 	var retro=account.data.retro
-	panel(Rect2(254,62,91,32),SURFACE,EDGE)
+	panel(Rect2(254,62,91,32),Art.K,Art.PAPER)
 	label("레트로",282,78,13,LIGHT,0,true)
 	panel(Rect2(305,69,32,18),TINT if retro else EDGE)
 	panel(Rect2(322 if retro else 308,72,12,12),INK if retro else LIGHT)
 	hit(Rect2(249,57,100,43),"retro")
 	selector(348,168)
-	panel(Rect2(14,399,332,177),SURFACE)
+	panel(Rect2(14,399,332,177),Art.PAPER)
+	if category not in [2,5]:
+		Art.seam(ui,20,449,320)
+		for x in [14,346]:Art.punch(ui,x,449,INK)
 	var parts=[0,1,5,2,3,4]
 	for n in parts.size():
 		var i=parts[n]
 		var r=Rect2(18+n*54,403,54,35)
-		if i==category:
-			panel(r,EDGE)
-			ui.box(r.position.x,r.end.y-2,54,2,TINT)
-		label(account.PARTS[i],r.get_center().x,r.get_center().y,13,TINT if i==category else DIM,0,true)
+		Art.tab_label(self,r,account.PARTS[i],i==category,13)
 		hit(r,"part",i)
 	if category==5:
 		hair.draw(self)
@@ -586,12 +598,15 @@ func style():
 		var c=Color(account.PALETTES[category][i])
 		if category==0 and i==0 and account.wearing(9):c=Color("2961bf")
 		if account.appearance().colors[category]==i:
-			ring(p,21,TINT,2)
+			ring(p,22,Art.K,2)
+			ring(p,19,Art.RED,2)
 			disc(p,17,c)
 			icon(9,p.x,p.y,INK if c.get_luminance()>.32 else LIGHT)
-		else:disc(p,17,c)
+		else:
+			disc(p,17,c)
+			ring(p,17,Art.RULE,1)
 		hit(Rect2(p-Vector2(23,24),Vector2(46,48)),"paint",i)
-	label("첫 번째 색을 누르면 원본 색으로 돌아가요",180,542,13,DIM)
+	label("첫 번째 색을 누르면 원본 색으로 돌아가요",180,542,13,Art.FADED)
 
 func build_picker():
 	var atlas=view.fitted.art.Builds
@@ -599,23 +614,33 @@ func build_picker():
 		var x=23+i*53
 		var active=i==account.shape()
 		var r=Rect2(x,459,49,80)
-		panel(r,Palette.SELECTED if active else INK,TINT if active else EDGE)
+		panel(r,Art.K if active else SURFACE,Art.RED if active else EDGE)
 		ui.draw_texture_rect_region(atlas,Rect2(x+2,462,45,57),Rect2(i*128,0,128,164))
 		label(account.SHAPES[i],x+24,527,13,TINT if active else LIGHT,0,true)
 		hit(r,"build",i)
-	label("체형과 착장, 색상은 캐릭터별로 저장돼요",180,557,12,DIM)
+	label("체형과 착장, 색상은 캐릭터별로 저장돼요",180,557,12,Art.FADED)
 
 func skills():
 	label("한 번에 한 가지 효과를 적용할 수 있어요",18,77,14,DIM,-1)
 	for i in 3:
 		var y=110+i*156
 		var selected=account.data.skill==i
-		panel(Rect2(17,y,326,134),SURFACE,TINT if selected else EDGE)
-		var c=[GOLD,TINT,game.COLORS[4]][i]
-		icon([7,3,4][i],43,y+30,c,1.12)
-		label(account.TALENTS[i],65,y+29,17,LIGHT,-1,true)
-		label("Lv. %d / 3"%account.data.ranks[i],323,y+30,13,c,1,true)
-		label(account.skill_text(i),33,y+58,14,DIM,-1)
+		var color=[Art.Y,Art.TEAL,Color("ff987b")][i]
+		var card=Rect2(17,y,326,134)
+		panel(card,Art.PAPER)
+		ui.box(265,y,78,72,color)
+		Art.seam(ui,265,y+4,68,true,Art.FADED)
+		Art.punch(ui,265,y,INK)
+		Art.seam(ui,25,y+72,310)
+		Art.talent(ui,i,Vector2(50,y+36))
+		label(account.TALENTS[i],82,y+23,19,Art.K,-1,true)
+		label(account.skill_text(i),82,y+49,14,Art.FADED,-1)
+		var rank=account.data.ranks[i]
+		label("Lv. %d / 3"%rank,304,y+24,14,Art.K,0,true)
+		for k in 3:panel(Rect2(279+k*18,y+42,14,9),Art.K if k<rank else Art.PAPER,Art.K)
+		if selected:
+			ui.draw_rect(card.grow(2),Art.Y,false,2)
+			ui.box(17,y,4,134,Art.RED)
 		btn(Rect2(31,y+80,112,40),"적용 중" if selected else "적용","skill",i,selected)
 		var cost=account.cost(i)
 		btn(Rect2(151,y+80,178,40),"강화   ·   %d 코인"%cost if cost else "최대 레벨","upgrade" if cost else "",i)
@@ -629,16 +654,27 @@ func awards():
 		var y=105+j*100
 		var ready=account.ready(i)
 		var claimed=i in account.data.claimed
-		panel(Rect2(16,y,328,86),SURFACE,TINT if ready else EDGE)
-		label(account.goal(i),30,y+22,15,LIGHT,-1,true)
-		label(account.prize(i),30,y+45,12,GOLD,-1)
+		var stub=Art.Y if ready else (Art.TEAL if claimed else Art.CREAM)
+		Art.coupon(ui,Rect2(16,y,328,86),222,Art.PAPER,stub,INK)
+		ui.box(26,y+12,26,20,Art.K)
+		label("%02d"%(i+1),39,y+22,12,Art.PAPER,0,true)
+		label(account.goal(i),60,y+22,15,Art.K,-1,true)
+		icon(4,35,y+46,Art.RUST,.78)
+		label(account.prize(i),51,y+46,13,Art.RUST,-1,true)
 		var n=account.needed(i)
 		var v=mini(n,account.progress(i))
-		panel(Rect2(31,y+66,193,4),EDGE)
-		if v>0:panel(Rect2(31,y+66,193.0*v/n,4),TINT)
-		label("%d / %d"%[v,n],225,y+45,12,DIM,1)
-		if ready:btn(Rect2(242,y+20,87,46),"받기","claim",i,true)
-		else:label("수령 완료" if claimed else "진행 중",286,y+43,13,TINT if claimed else DIM)
+		panel(Rect2(28,y+65,194,7),Art.RULE)
+		if v>0:panel(Rect2(28,y+65,194.0*v/n,7),Art.RED)
+		label("%d / %d"%[v,n],222,y+46,13,Art.FADED,1,true)
+		if ready:
+			var r=Rect2(242,y+20,87,46)
+			panel(r,Art.K)
+			label("받기",286,y+43,15,Art.Y,0,true)
+			hit(r,"claim",i)
+		else:
+			if claimed:icon(9,291,y+24,Art.K,1.25)
+			else:Art.barcode(ui,269,y+18,15,Art.FADED)
+			label("수령 완료" if claimed else "진행 중",291,y+55,14,Art.K,0,true)
 	btn(Rect2(18,518,91,43),"이전","page",(page+pages-1)%pages)
 	btn(Rect2(251,518,91,43),"다음","page",(page+1)%pages)
 	label("%d / %d"%[page+1,pages],180,539,15)
@@ -652,7 +688,8 @@ func awards():
 func paint():
 	zones.clear()
 	if motion.opacity>0.:
-		ui.draw_texture_rect(halo,Rect2(-45,motion.halo_top,450,450),false,Color(1,1,1,motion.opacity))
+		if tab==0:Art.street(ui,game.layout.pad)
+		elif tab in [1,2]:Art.studio(ui,tab,tab==2 and wardrobe.catalog)
 		stage()
 	game.layout.mask(ui,game.layout.safe,game.layout.BACK)
 	if motion.bar_alpha>0.:zoom_bar(motion.bar_y,motion.bar_alpha)
