@@ -412,6 +412,7 @@ func action_for(p,id):
 			text="%d 코인 구매"%info[3]
 			action="purchase"
 			note="구매 후 바로 착용" if p.data.coins>=info[3] else "%d 코인 부족"%(info[3]-p.data.coins)
+	if p.granted.has(id):note="도장 지급"
 	return {"text":text,"action":action,"value":value,"note":note}
 
 func equipment_details(l):

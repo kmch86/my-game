@@ -1,0 +1,226 @@
+[
+  {
+    "k": "headphones",
+    "n": "헤드폰"
+  },
+  {
+    "k": "star_pin",
+    "n": "별핀"
+  },
+  {
+    "k": "crown",
+    "n": "왕관"
+  },
+  {
+    "k": "glasses",
+    "n": "안경"
+  },
+  {
+    "k": "sunglasses",
+    "n": "선글라스"
+  },
+  {
+    "k": "backpack",
+    "n": "백팩"
+  },
+  {
+    "k": "tank_top",
+    "n": "민소매"
+  },
+  {
+    "k": "shorts",
+    "n": "반바지"
+  },
+  {
+    "k": "tshirt",
+    "n": "반팔 티"
+  },
+  {
+    "k": "basketball_jersey",
+    "n": "농구 저지"
+  },
+  {
+    "k": "leggings",
+    "n": "레깅스"
+  },
+  {
+    "k": "basketball_shorts",
+    "n": "농구 팬츠"
+  },
+  {
+    "k": "sneakers",
+    "n": "운동화"
+  },
+  {
+    "k": "high_tops",
+    "n": "하이탑"
+  },
+  {
+    "k": "open_finger_full_back",
+    "n": "손등 일체형 오픈핑거"
+  },
+  {
+    "k": "open_finger_competition",
+    "n": "시합용 오픈핑거"
+  },
+  {
+    "k": "hybrid_gloves",
+    "n": "훈련용 하이브리드"
+  },
+  {
+    "k": "boxing_gloves_leather",
+    "n": "가죽 복싱 글러브"
+  },
+  {
+    "k": "boxing_gloves_long_cuff",
+    "n": "긴 커프 복싱 글러브"
+  },
+  {
+    "k": "hand_wraps",
+    "n": "핸드랩"
+  },
+  {
+    "k": "shin_guard_shell",
+    "n": "셸 신가드"
+  },
+  {
+    "k": "shin_guard_fabric",
+    "n": "천 신가드"
+  },
+  {
+    "k": "shorts_straight",
+    "n": "스트레이트 쇼츠"
+  },
+  {
+    "k": "shorts_elastic",
+    "n": "밴딩 쇼츠"
+  },
+  {
+    "k": "shorts_slit",
+    "n": "슬릿 쇼츠"
+  },
+  {
+    "k": "shorts_woodland",
+    "n": "우드랜드 쇼츠"
+  },
+  {
+    "k": "short_tights",
+    "n": "숏 타이츠"
+  },
+  {
+    "k": "long_leggings",
+    "n": "롱 레깅스"
+  },
+  {
+    "k": "compression_shorts",
+    "n": "컴프레션 쇼츠"
+  },
+  {
+    "k": "bra_top_scoop",
+    "n": "스쿱넥 브라톱"
+  },
+  {
+    "k": "bra_top_high",
+    "n": "하이넥 브라톱"
+  },
+  {
+    "k": "rashguard_short_contrast",
+    "n": "배색 반팔 래시가드"
+  },
+  {
+    "k": "rashguard_chevron",
+    "n": "셰브론 래시가드"
+  },
+  {
+    "k": "rashguard_short",
+    "n": "기본 반팔 래시가드"
+  },
+  {
+    "k": "rashguard_sleeveless",
+    "n": "민소매 래시가드"
+  },
+  {
+    "k": "rashguard_mesh",
+    "n": "메시 래시가드"
+  },
+  {
+    "k": "rashguard_v_neck",
+    "n": "브이넥 래시가드"
+  },
+  {
+    "k": "rashguard_long",
+    "n": "기본 긴팔 래시가드"
+  },
+  {
+    "k": "rashguard_long_contrast",
+    "n": "배색 긴팔 래시가드"
+  },
+  {
+    "k": "zip_hoodie",
+    "n": "집업 후디"
+  },
+  {
+    "k": "oversized_sweatshirt",
+    "n": "오버핏 스웨트셔츠"
+  },
+  {
+    "k": "padded_vest",
+    "n": "패딩 베스트"
+  },
+  {
+    "k": "long_padded_coat",
+    "n": "롱 패딩"
+  },
+  {
+    "k": "long_tank",
+    "n": "롱 탱크톱"
+  },
+  {
+    "k": "basic_tshirt",
+    "n": "기본 티셔츠"
+  },
+  {
+    "k": "polo_shirt",
+    "n": "폴로셔츠"
+  },
+  {
+    "k": "loose_tshirt",
+    "n": "루즈핏 티셔츠"
+  },
+  {
+    "k": "pocket_shorts",
+    "n": "포켓 쇼츠"
+  },
+  {
+    "k": "no_show_socks",
+    "n": "덧신"
+  },
+  {
+    "k": "ankle_socks",
+    "n": "발목 양말"
+  },
+  {
+    "k": "gi_contrast",
+    "n": "배색 도복"
+  },
+  {
+    "k": "gi_basic",
+    "n": "기본 도복"
+  },
+  {
+    "k": "gi_reinforced",
+    "n": "보강 도복"
+  },
+  {
+    "k": "multi_backpack",
+    "n": "멀티 백팩"
+  },
+  {
+    "k": "drawstring_bag",
+    "n": "조임끈 가방"
+  },
+  {
+    "k": "ball_cap",
+    "n": "볼캡"
+  }
+]

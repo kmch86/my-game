@@ -81,13 +81,14 @@ function image(m,file){
 async function main(){
  browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']});
  await device();
- await load(idA);
+ await load(idA,{...sample,grants:['gi_reinforced','gi_reinforced','future_gear','backpack',null,7,{},'BAD']});
  await until('jm-save');await until('jm-character');
  await wait(500);
  let first=await all();console.log('FIRST',first.map(m=>m.type));
  const saved=first.find(m=>m.type==='jm-save');
  assert.equal(saved.data.coins,120);assert.equal(saved.data.styles[0].slots[9],53);
  assert.equal(saved.rec.best.length,0);assert(!('kid' in saved.data));assert(!('belt' in saved.data));
+ assert(!('grants' in saved.data));assert(!saved.data.owned.includes(52));assert(!saved.data.owned.includes(5));
  image(first.find(m=>m.type==='jm-character'),'jin');
  await page.screenshot({path:path.join(dir,'home.png')});
  await f.locator('#jm').click();await wait(200);
@@ -163,7 +164,23 @@ async function main(){
  assert.equal((await all()).length,0);
  console.log('PASS invalid and untrusted');
  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
- console.log('PASS notebook');
+ // Restore a granted outfit from cloud, then remove it with an empty list.
+ await device();
+ const outfit=structuredClone(saved.data);
+ outfit.styles[0].slots[8]=52;
+ outfit.styles[0].slots[2]=5;
+ await load(idA,{...sample,save:outfit,grants:['gi_reinforced','backpack','backpack','not_yet_added']});
+ await until('jm-character');await click(326,30);await until('jm-save');
+ const kept=(await all()).filter(m=>m.type==='jm-save').pop().data;
+ assert.equal(kept.styles[0].slots[8],52);assert.equal(kept.styles[0].slots[2],5);
+ assert.deepEqual(kept.owned,outfit.owned);
+ await load(idA,{...sample,save:kept,grants:[]});
+ await until('jm-save');await until('jm-character');
+ const revoked=(await all()).filter(m=>m.type==='jm-save').pop().data;
+ for(const j of [2,8,9])assert.equal(revoked.styles[0].slots[j],-1);
+ assert.deepEqual(revoked.owned,kept.owned);
+ assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
+ console.log('PASS notebook and grants');
 }
 main().catch(async e=>{
  console.error(e.message,e.stack?.slice(0,650),logs.slice(-7));

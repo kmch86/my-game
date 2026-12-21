@@ -66,6 +66,26 @@ window.golmokFile=async function(file){
     return '<script>' + js + '</script>\n<script>' + loader + '</script>'
 
 
+def item_catalog(game):
+    """Rows are JSON-compatible literals. Keep keys attached to the item, never its index."""
+    items = []
+    keys = set()
+    published = json.loads((HERE / 'tests/item_keys.json').read_text(encoding='utf8'))
+    for filename, declaration in [('profile.gd', 'const ORIGINAL='), ('fight_kit.gd', 'const ITEMS=')]:
+        text = (game / filename).read_text(encoding='utf8').split(declaration, 1)[1]
+        rows, _ = json.JSONDecoder().raw_decode(text.lstrip())
+        for mesh, name, slot, price, description, tip, key in rows:
+            if not re.fullmatch('[a-z0-9_]{1,40}', key) or key in keys:
+                raise ValueError(f'Invalid or duplicate key for {mesh}: {key}')
+            if published.get(mesh) != key:
+                raise ValueError(f'Check permanent key registry for {mesh}: {key}')
+            keys.add(key)
+            # A real belt comes from the member profile. Looks are presets.
+            if slot not in (9, 10):
+                items.append({'k': key, 'n': name})
+    return items
+
+
 def assemble(export, target, version):
     config = json.loads(re.search(r'const GODOT_CONFIG = (.*);',
                         (export / 'index.html').read_text(encoding='utf8'))[1])
@@ -82,6 +102,9 @@ def assemble(export, target, version):
               (HERE / 'Notices.txt').read_text(encoding='utf-8-sig'))
     site = target / 'Golmok-Web'
     site.mkdir()
+    manifest = {'version': version, 'notes': (HERE / 'release_notes.txt').read_text(encoding='utf8').strip()}
+    for name, contents in [('items.json', item_catalog(GAME)), ('version.json', manifest)]:
+        (site / name).write_text(json.dumps(contents, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     headers = GAME / 'web' / 'vercel.json'
     if headers.is_file():
         shutil.copyfile(headers, site / headers.name)

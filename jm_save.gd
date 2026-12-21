@@ -86,6 +86,7 @@ static func decode(value,a):
 
 static func encode(a,stamp,day):
 	var data=a.account.data.duplicate()
+	data.owned=a.account.saved_owned()
 	data.jm_format=FORMAT
 	data.updated_ms=stamp
 	data.bonus_day=day

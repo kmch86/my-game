@@ -32,6 +32,8 @@ async function connectNotebook(){
             const color=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v)?v:'';
             const belt=b=>color(b?.color)?{name:str(b.name),color:b.color,stripe:color(b.stripe),gr:number(b.gr,4),lv:number(b.lv,100)}:null;
             const profile={
+                grants:Array.isArray(d.grants)?[...new Set(d.grants.filter(k=>
+                    typeof k==='string' && /^[a-z0-9_]{1,40}$/.test(k)))]:[],
                 kid, belt:{mma:belt(d.belt?.mma),hap:belt(d.belt?.hap),jj:belt(d.belt?.jj)},
                 tier:{i:number(d.tier?.i,7),n:str(d.tier?.n),stars:number(d.tier?.stars,99),
                     total:number(d.tier?.total,1e9),next:str(d.tier?.next),need:number(d.tier?.need,1e9),pct:number(d.tier?.pct,100)},

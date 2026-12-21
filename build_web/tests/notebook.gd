@@ -29,6 +29,7 @@ func run():
 	a.set_process(false)
 	var Codec=load("res://jm_save.gd")
 	var Link=load("res://jm_link.gd")
+	test_grants(Codec,a)
 	var link=Link.new()
 	root.add_child(link)
 	var p=a.account
@@ -106,3 +107,56 @@ func run():
 	link.queue_free()
 	await process_frame
 	quit(1 if errors else 0)
+
+
+func test_grants(codec,app):
+	var p=codec.Profile.new()
+	p.test=true
+	var first=app.account
+	app.account=p
+	var list=p.ITEMS.duplicate()
+	list.reverse()
+	var reversed=p.key_index(list)
+	var pattern=RegEx.create_from_string("^[a-z0-9_]{1,40}$")
+	check(p.item_by_key.size()==p.ITEMS.size(),"unique keys")
+	for i in p.ITEMS.size():
+		var k=p.ITEMS[i][p.KEY]
+		check(pattern.search(k)!=null and p.item_by_key[k]==i and reversed[k]==list.size()-1-i,"stable key "+k)
+	p.apply_grants(["backpack"])
+	check(not p.owned(5),"standalone unaffected")
+	p.bind_member({"tier":{"i":0},"belt":{"mma":{"name":"test"}}})
+	check(p.buy(4),"buy before grant")
+	var keys=["sunglasses","backpack","star_pin","boxing_gloves_leather","gi_reinforced","unknown","backpack",null,1,{}]
+	p.apply_grants(keys)
+	p.apply_grants(keys)
+	check(p.data.owned.size()==7 and p.data.owned.count(5)==1,"dedup and unknown")
+	check(p.owned(17) and p.owned(58) and not p.owned(18),"tier and subset")
+	for sex in 2:
+		p.data.sex=sex
+		check(p.equip(17) and p.equip(52) and p.equip(5),"equip both")
+		check(p.appearance().slots[9]==53 and not p.equip(54),"automatic belt")
+	p.data.rounds=1
+	check(p.claim(0) and p.data.owned.count(1)==1,"earn during grant")
+	var raw=codec.encode(app,111,0).data
+	check(raw.owned==[0,3,4,1] and not raw.has("grants"),"earned-only wire")
+	var restored=codec.decode(JSON.parse_string(JSON.stringify(raw)),app)
+	check(not restored.is_empty(),"grant save decodes")
+	p.restore_player(restored.data)
+	p.apply_grants(keys)
+	check(p.wearing(17) and p.wearing(5) and p.wearing(52),"restore with grants")
+	check(p.apply_grants([]),"revocation changed outfit")
+	check(not p.owned(5) and not p.owned(17) and not p.owned(52) and p.owned(1) and p.owned(4),"revoke only temporary")
+	for style in p.data.styles:
+		check(style.slots[2]==-1 and style.slots[6]==-1 and style.slots[8]==-1 and style.slots[9]==-1,"remove revoked gear")
+	p.apply_grants(["look_gi_black"])
+	check(p.equip(66) and not p.align_uniform() and p.wearing(66),"granted outfit")
+	p.apply_grants(null)
+	check(not p.wearing(66) and not p.owned(66),"missing grants")
+	p.apply_grants(["backpack"])
+	var legacy=codec.Profile.new().data
+	legacy.owned.append(5)
+	p.restore_player(legacy)
+	p.apply_grants(["backpack"])
+	p.apply_grants([])
+	check(p.owned(5),"legacy earnings survive")
+	app.account=first

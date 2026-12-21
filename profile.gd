@@ -12,17 +12,19 @@ func tier_needed(i):
 	if not member:return 0
 	if i<Kit.FIRST_LOOK:return UNLOCKS.get(i,0)
 	var needed=0
-	for part in Kit.SETS[i-Kit.FIRST_LOOK]:needed=maxi(needed,UNLOCKS.get(part,0))
+	for part in Kit.SETS[i-Kit.FIRST_LOOK]:
+		if not granted.has(part):needed=maxi(needed,UNLOCKS.get(part,0))
 	return needed
 
 func tier_locked(i):
-	return not member.is_empty() and member.tier.i<tier_needed(i)
+	return not member.is_empty() and not granted.has(i) and member.tier.i<tier_needed(i)
 
 func belt_id():
 	return -1 if not belt else (54 if belt.jj else 53)
 
 func bind_member(info):
 	member=info
+	belt={}
 	for style in ["mma","jj","hap"]:
 		if info.belt.get(style):
 			belt=info.belt[style].duplicate()
@@ -30,12 +32,29 @@ func bind_member(info):
 			break
 
 func align_uniform():
-	if not member:return
+	if not member:return false
+	var changed=false
 	for style in data.styles:
-		for j in style.slots.size():
-			var item=style.slots[j]
-			if item>=0 and tier_locked(item):style.slots[j]=DEFAULTS[j]
-		style.slots[9]=belt_id() if style.slots[8]>=0 else -1
+		var slots=style.slots
+		# Looks are saved as equipped parts. An intact granted look may
+		# retain its locked parts without granting them as standalone items.
+		var covered={}
+		for id in granted:
+			if id<Kit.FIRST_LOOK:continue
+			var parts=Kit.SETS[id-Kit.FIRST_LOOK]
+			if parts.all(func(part):return ITEMS[part][2]==9 or slots[ITEMS[part][2]]==part):
+				for part in parts:covered[part]=true
+		for j in slots.size():
+			var item=slots[j]
+			if j!=9 and item>=0 and not covered.has(item) and not owned(item):
+				slots[j]=DEFAULTS[j]
+				changed=true
+		var synced=belt_id() if slots[8]>=0 else -1
+		if slots[9]!=synced:
+			slots[9]=synced
+			changed=true
+	return changed
+
 const Kit=preload("res://fight_kit.gd")
 const PARTS=["상의","하의","머리색","피부","체형","헤어"]
 const HAIR_COUNTS=[159,49]
@@ -52,24 +71,73 @@ const PALETTES=[
 	["203250","2a8d94","bb4349","526bc2","834480","181b24"],
 	["171d30","49323a","a75235","edb36a","6550a0","c1cfde"],
 	["ffc997","ffdbba","de986c","c07955","945638","663c30"]]
-# Mesh, name, slot, price (negative for achievement rewards), description and tip.
-# The array index is also the persistent item ID.
+# Mesh, name, slot, price, description, tip, immutable notebook key.
+# Preserve legacy numeric save IDs. Never rename or recycle published keys.
 const ORIGINAL=[
-	["Phones","헤드폰",0,0,"노란 이어패드가 귀를 감싸는 헤드폰이에요.","안경이나 선글라스와 함께 쓸 수 있어요."],
-	["Star","별핀",0,-1,"앞머리 한쪽에 꽂는 금빛 별 모양 핀이에요.","어두운 머리색에 별이 더 선명하게 보여요."],
-	["Crown","왕관",0,-1,"붉은 보석으로 장식한 작은 금빛 왕관이에요.","머리 위에 얹어 얼굴을 가리지 않아요."],
-	["Specs","안경",1,0,"얇고 둥근 테에 투명한 렌즈를 끼웠어요.","헤드폰과 함께 써도 눈매가 잘 보여요."],
-	["Shades","선글라스",1,60,"짙은 푸른빛 렌즈의 원형 선글라스예요.","안경과 같은 부위에 착용해요."],
-	["Pack","백팩",2,80,"주황색 몸판에 남색 앞주머니를 달았어요.","미리보기에서 가방 뒷면을 볼 수 있어요."],
-	["Ribtank","민소매",3,0,"어깨가 드러나는 기본 운동용 민소매예요.","다른 상의를 해제하면 이 옷으로 돌아와요."],
-	["Trackshorts","반바지",4,0,"옆선을 따라 줄무늬가 들어간 반바지예요.","다른 하의를 해제하면 이 옷으로 돌아와요."],
-	["Tee","반팔 티",3,0,"가슴에 두 줄을 넣은 반팔 티셔츠예요.","색을 바꿔도 가슴의 배색은 그대로예요."],
-	["Jersey","농구 저지",3,0,"등번호 07을 새긴 민소매 농구 저지예요.","농구 팬츠와 맞춰 입으면 한 벌이 돼요."],
-	["Tights","레깅스",4,0,"반바지 안에 긴 레깅스를 겹쳐 입어요.","발목의 민트색 줄이 운동화 위로 보여요."],
-	["Hoops","농구 팬츠",4,0,"무릎까지 내려오는 넉넉한 농구 팬츠예요.","옆선과 밑단에 붉은 줄이 들어가요."],
-	["Sneakers","운동화",5,0,"파란색과 흰색을 조합한 낮은 운동화예요.","레깅스와 신으면 발목 장식이 잘 보여요."],
-	["HighTops","하이탑",5,0,"발목까지 감싸는 빨간 하이탑 운동화예요.","농구 팬츠의 붉은 줄과 색을 맞췄어요."]]
+	["Phones","헤드폰",0,0,"노란 이어패드가 귀를 감싸는 헤드폰이에요.","안경이나 선글라스와 함께 쓸 수 있어요.","headphones"],
+	["Star","별핀",0,-1,"앞머리 한쪽에 꽂는 금빛 별 모양 핀이에요.","어두운 머리색에 별이 더 선명하게 보여요.","star_pin"],
+	["Crown","왕관",0,-1,"붉은 보석으로 장식한 작은 금빛 왕관이에요.","머리 위에 얹어 얼굴을 가리지 않아요.","crown"],
+	["Specs","안경",1,0,"얇고 둥근 테에 투명한 렌즈를 끼웠어요.","헤드폰과 함께 써도 눈매가 잘 보여요.","glasses"],
+	["Shades","선글라스",1,60,"짙은 푸른빛 렌즈의 원형 선글라스예요.","안경과 같은 부위에 착용해요.","sunglasses"],
+	["Pack","백팩",2,80,"주황색 몸판에 남색 앞주머니를 달았어요.","미리보기에서 가방 뒷면을 볼 수 있어요.","backpack"],
+	["Ribtank","민소매",3,0,"어깨가 드러나는 기본 운동용 민소매예요.","다른 상의를 해제하면 이 옷으로 돌아와요.","tank_top"],
+	["Trackshorts","반바지",4,0,"옆선을 따라 줄무늬가 들어간 반바지예요.","다른 하의를 해제하면 이 옷으로 돌아와요.","shorts"],
+	["Tee","반팔 티",3,0,"가슴에 두 줄을 넣은 반팔 티셔츠예요.","색을 바꿔도 가슴의 배색은 그대로예요.","tshirt"],
+	["Jersey","농구 저지",3,0,"등번호 07을 새긴 민소매 농구 저지예요.","농구 팬츠와 맞춰 입으면 한 벌이 돼요.","basketball_jersey"],
+	["Tights","레깅스",4,0,"반바지 안에 긴 레깅스를 겹쳐 입어요.","발목의 민트색 줄이 운동화 위로 보여요.","leggings"],
+	["Hoops","농구 팬츠",4,0,"무릎까지 내려오는 넉넉한 농구 팬츠예요.","옆선과 밑단에 붉은 줄이 들어가요.","basketball_shorts"],
+	["Sneakers","운동화",5,0,"파란색과 흰색을 조합한 낮은 운동화예요.","레깅스와 신으면 발목 장식이 잘 보여요.","sneakers"],
+	["HighTops","하이탑",5,0,"발목까지 감싸는 빨간 하이탑 운동화예요.","농구 팬츠의 붉은 줄과 색을 맞췄어요.","high_tops"]]
 const ITEMS=ORIGINAL+Kit.ITEMS
+const KEY=6
+static var item_by_key=key_index(ITEMS)
+
+static func key_index(items):
+	var ids={}
+	for id in items.size():
+		var key=items[id][KEY]
+		assert(not ids.has(key),"Duplicate notebook item key: "+key)
+		ids[key]=id
+	return ids
+
+# Grants are session entitlements. Only independently earned IDs are serialized.
+var granted={}
+var grant_only={}
+
+func saved_owned():
+	if grant_only.is_empty():return data.owned
+	return data.owned.filter(func(id):return not grant_only.has(id))
+
+func restore_player(restored):
+	# A replacement snapshot contains only earned items, even if a previous
+	# snapshot on this device had the same IDs as temporary grants.
+	grant_only.clear()
+	granted.clear()
+	data=restored
+	index_owned()
+
+func apply_grants(keys):
+	data.owned=saved_owned()
+	granted.clear()
+	grant_only.clear()
+	index_owned()
+	if member and keys is Array:
+		for key in keys:
+			if not key is String:continue
+			var id=item_by_key.get(key,-1)
+			if id<0 or granted.has(id):continue
+			granted[id]=true
+			if not owned_flags[id]:
+				grant_only[id]=true
+				data.owned.append(id)
+				owned_flags[id]=1
+	indexed_count=data.owned.size()
+	return align_uniform()
+
+func earn(id):
+	if id not in data.owned:data.owned.append(id)
+	grant_only.erase(id)
+
 const TALENTS=["동전 수집","빠른 성장","기록 도전"]
 const CONDITIONS=["게임 한 판 완료","게임 3종 완료","게임 10종 완료","세 부위에 장비 착용"]
 const GOALS=["러너에서 200점","슈팅에서 100점","버블 2단계 도달","과일 합치기 50점","큐브 한 문제 완성","매치 3에서 500점","한 획에 과일 3개","줄넘기 5회 연속","스네이크 길이 8칸","핑퐁 한 경기 승리"]
@@ -140,7 +208,7 @@ func save(notify=true):
 	if member and notify:updated_ms=maxi(updated_ms+1,int(Time.get_unix_time_from_system()*1000))
 	var cfg=ConfigFile.new()
 	cfg.set_value("player","tank_shorts",true)
-	for key in data:cfg.set_value("player",key,data[key])
+	for key in data:cfg.set_value("player",key,saved_owned() if key=="owned" else data[key])
 	if member:
 		cfg.set_value("link","updated_ms",updated_ms)
 		cfg.set_value("link","bonus_day",bonus_day)
@@ -259,7 +327,7 @@ func buy(i):
 	var cost=ITEMS[i][3]
 	if owned(i) or cost<0 or cost>data.coins:return false
 	data.coins-=cost
-	data.owned.append(i)
+	earn(i)
 	return equip(i)
 
 func skill_text(i):
@@ -295,8 +363,8 @@ func prize(i):
 func claim(i):
 	if not ready(i):return false
 	data.claimed.append(i)
-	if i==0:data.owned.append(1)
-	elif i==2:data.owned.append(2)
+	if i==0:earn(1)
+	elif i==2:earn(2)
 	else:data.coins+=REWARDS[i]
 	save()
 	return true

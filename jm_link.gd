@@ -8,6 +8,7 @@ const BONUS=20
 const MOVED="user://player.moved"
 var bridge
 var game
+var grants=[]
 var remote={}
 var snapshot={}
 var local_exists=false
@@ -40,6 +41,8 @@ func prepare(app):
 	p.FILE="user://player_%s.cfg"%kid
 	app.score_path="user://scores_%s.cfg"%kid
 	local_exists=FileAccess.file_exists(p.FILE) or FileAccess.file_exists(app.score_path)
+	if packet.get("grants") is Array:grants=packet.grants
+	packet.erase("grants")
 	packet.erase("kid")
 	packet.erase("save")
 	p.bind_member(packet)
@@ -63,12 +66,11 @@ func load_game():
 		find_legacy()
 	if remote:p.bonus_day=maxi(p.bonus_day,remote.day)
 	remote.clear()
-	p.align_uniform()
-	p.index_owned()
+	if p.apply_grants(grants):needs_upload=true
 
 func apply_save(source):
 	var p=game.account
-	p.data=source.data
+	p.restore_player(source.data)
 	p.updated_ms=source.stamp
 	p.bonus_day=maxi(source.day,p.bonus_day)
 	if source.arcade:
@@ -103,9 +105,8 @@ func select_legacy(pos):
 		if not marker:return
 		marker.store_string("copied")
 		marker.close()
-		game.account.data=legacy.data
-		game.account.align_uniform()
-		game.account.index_owned()
+		game.account.restore_player(legacy.data)
+		game.account.apply_grants(grants)
 		game.load_scores("user://scores.cfg")
 		game.lobby.change(0)
 	choosing=false
@@ -134,7 +135,7 @@ func launch():
 		needs_upload=true
 	var perks=[]
 	for id in p.UNLOCKS:
-		if not p.tier_locked(id):perks.append(p.ITEMS[id][1])
+		if p.member.tier.i>=p.UNLOCKS[id]:perks.append(p.ITEMS[id][1])
 	var msg="오늘 출석 보상  +%d 코인 지급 완료"%BONUS if p.member.att.today else "오늘 출석하면 +%d 코인"%BONUS
 	bridge.info("도장 띠  ·  "+(p.belt.name if p.belt else "등록 전"),msg,
 		"등급 혜택  ·  "+("등급 1부터 해금" if not perks else ", ".join(perks)))
