@@ -1,0 +1,12 @@
+{
+  "version": "0.7.9",
+  "versionCode": 34,
+  "forceUpdate": false,
+  "notes": [
+    "게임에서 새 버전을 확인할 수 있어요",
+    "미니게임에 소품 12종을 더했어요",
+    "세 골목에서 기념표를 모아 보세요"
+  ],
+  "downloadUrl": "https://github.com/kmch86/my-game/releases/download/v0.7.9/Golmok-0.7.9.apk",
+  "sha256": "10611d69ea028f884d2620e7b29b8a3ffd849a7b962301beee368db6c846b678"
+}
