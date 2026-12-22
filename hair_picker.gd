@@ -46,8 +46,11 @@ func sync(l,entering=false):
 	var lens=l.inspection
 	var changed=sex!=l.account.data.sex
 	if changed:
+		var path="res://models/hair/"+["Jin","Mina"][l.account.data.sex]+"Tiles.res"
+		# Not downloaded yet (web): arcade fetches it and calls focus() again.
+		if not (ResourceLoader.has_cached(path) or ResourceLoader.exists(path)):return
 		sex=l.account.data.sex
-		tiles=load("res://models/hair/"+l.view.fitted.tag+"Tiles.res")
+		tiles=load(path)
 		order=[0]
 		for pair in GROUPS[sex]:order.append_array(range(pair[0],pair[1]+1))
 	page=floori(order.find(l.account.appearance().hair)/6.)

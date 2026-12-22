@@ -148,6 +148,9 @@ var portrait
 const BallView=preload("res://models/ball_view.gd")
 var ball_view
 var account=preload("res://profile.gd").new()
+const Parts=preload("res://models/parts.gd")
+var parts=Parts.new()
+var booting=false
 var id=0
 var modes=[0,0,0,0,0,0,0,0,0,0]
 var game
@@ -203,6 +206,24 @@ func _ready():
 	account.setup(test,records,notebook==null)
 	if notebook:notebook.load_game()
 	souvenirs.refresh(self)
+	parts.game=self
+	parts.z_index=100
+	add_child(parts)
+	var first=Parts.missing(account)
+	if not first.is_empty():
+		# The HTML loading screen is still up, so wait here and retry quietly.
+		booting=true
+		set_process(false)
+		set_process_input(false)
+		while not first.is_empty():
+			parts.fetch(first)
+			while not parts.active.is_empty():await get_tree().process_frame
+			first=Parts.missing(account)
+			if not first.is_empty():await get_tree().create_timer(3.).timeout
+		parts.close()
+		booting=false
+		set_process(true)
+		set_process_input(true)
 	lobby.setup(self,account)
 	if notebook:notebook.launch()
 	var window=get_window()
@@ -362,6 +383,7 @@ func prepare_portrait():
 
 func start():
 	if account.game_locked(id) or state in ["locked","promotion"]:return
+	if not Parts.missing(account).is_empty():return
 	var retry=state in ["over","paused"]
 	fx.clear()
 	lobby.mood.reset(lobby.mood.ALERT if id in [1,6,7,9] else lobby.mood.NEUTRAL)
@@ -482,6 +504,7 @@ func _process(dt):
 			safe_timer=.4
 			update_display()
 	wait=maxf(0,wait-dt)
+	fetch_parts()
 	if show_impact:
 		impact_age+=minf(dt,.1)
 		if wait<=.035:
@@ -509,7 +532,25 @@ func _process(dt):
 			else:portrait.performance.update(portrait,id,game,minf(dt,.1),state=="over")
 	queue_redraw()
 
+func fetch_parts():
+	var editing=state=="lobby" and (lobby.editing_hair() or lobby.hair.expanded)
+	var need=Parts.missing(account,editing)
+	if not parts.busy:
+		if not need.is_empty():
+			lobby.cancel_gestures()
+			parts.fetch(need)
+	elif parts.active.is_empty() and not parts.failed:
+		parts.close()
+		lobby.refresh()
+		if lobby.editing_hair():lobby.hair.focus(lobby)
+
 func _input(e):
+	if parts.busy:
+		# Only the retry button works until the files are here.
+		var press=(e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)
+		if press and parts.failed and parts.Notice.RETRY.has_point(to_local(e.position)):
+			parts.fetch(Parts.missing(account,lobby.editing_hair() or lobby.hair.expanded))
+		return
 	if notebook and notebook.choosing:
 		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:notebook.select_legacy(to_local(e.position))
 		elif e is InputEventScreenTouch and e.pressed:notebook.select_legacy(to_local(e.position))
@@ -736,7 +777,7 @@ func symbol(p,i,r):
 		box(p.x-r*.28,p.y-r,.56*r,2*r,c)
 
 func _draw():
-	if blocked:return
+	if blocked or booting:return
 	if notebook and notebook.choosing:
 		notebook.draw_choice()
 		return

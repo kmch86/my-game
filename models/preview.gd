@@ -145,6 +145,13 @@ func dress_profile(account,gear,resolution):
 		look.belt_rank,look.get("hair",0),look.colors[2])
 
 func dress(sex,colors,gear,retro=true,resolution=PREVIEW_SIZE,build=2,rank=0,style=0,shade=0):
+	# Keep the current look until the new files arrive (web only).
+	var tag=["Jin","Mina"][sex]
+	for path in ["res://models/hair/"+tag+".res","res://models/kit/"+tag+"Art.res","res://models/kit/"+tag+str(build)+".res"]:
+		if not (ResourceLoader.has_cached(path) or ResourceLoader.exists(path)):return
+	if style>0:
+		var page="res://models/hair/"+tag+str((style-1)/16)+".res"
+		if not (ResourceLoader.has_cached(page) or ResourceLoader.exists(page)):return
 	if size!=resolution:size=resolution
 	if sex!=index:load_base(sex)
 	for m in layers:

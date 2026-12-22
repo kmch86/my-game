@@ -17,6 +17,9 @@ HERE = Path(__file__).resolve().parent
 GAME = HERE.parent
 ASSETS = ('index.js', 'index.wasm', 'index.pck',
           'index.audio.worklet.js', 'index.audio.position.worklet.js')
+# Character meshes the web pck leaves out; models/parts.gd downloads them when shown.
+PARTS = re.compile(r'models/(kit/(Jin|Mina)(Art|[0-9]+)|hair/(Jin|Mina)(Tiles|[0-9]*))\.res$')
+CONFIG = re.compile(r'const (?:GODOT_CONFIG|config) *= *(\{.*\});')
 
 
 def encode(data):
@@ -86,9 +89,7 @@ def item_catalog(game):
     return items
 
 
-def assemble(export, target, version):
-    config = json.loads(re.search(r'const GODOT_CONFIG = (.*);',
-                        (export / 'index.html').read_text(encoding='utf8'))[1])
+def assemble(export, target, version, config, game, lean, parts):
     icon = (GAME / 'golmok.svg').read_text(encoding='utf8').strip()
     boot = (HERE / 'boot.js').read_text(encoding='utf8').replace('@@CONFIG@@', json.dumps(config))
     definitions = json.loads((HERE / 'rank/boards.json').read_text(encoding='utf8'))
@@ -111,12 +112,21 @@ def assemble(export, target, version):
     for name in ASSETS:
         shutil.copyfile(export / name, site / name)
     (site / 'NOTICES.txt').write_text(notice, encoding='utf8')
-    web = shell.replace('@@OFFLINE@@', 'false').replace('@@PAYLOAD@@', '')
+    # The web site gets the small pck plus the separate character files.
+    shutil.copyfile(lean, site / 'index.pck')
+    (site / 'parts').mkdir()
+    for part in parts:
+        name = part.relative_to(game / 'models').as_posix().replace('/', '-')
+        shutil.copyfile(part, site / 'parts' / name)
+    small = dict(config, fileSizes=dict(config['fileSizes'], **{'index.pck': lean.stat().st_size}))
+    web = shell.replace(json.dumps(config), json.dumps(small))
+    web = web.replace('@@OFFLINE@@', 'false').replace('@@PAYLOAD@@', '')
     (site / 'index.html').write_text(web.replace('@@ENGINE@@', '<script src="index.js"></script>'), encoding='utf8')
     with zipfile.ZipFile(target / f'Golmok-Web-{version}.zip', 'w',
                          compression=zipfile.ZIP_DEFLATED, compresslevel=5) as z:
-        for item in sorted(site.iterdir()):
-            z.write(item, item.name)
+        for item in sorted(site.rglob('*')):
+            if item.is_file():
+                z.write(item, item.relative_to(site).as_posix())
     page = shell.replace('@@OFFLINE@@', 'true').replace('@@ENGINE@@', offline_scripts(export, notice))
     head, tail = page.split('@@PAYLOAD@@')
     if re.search(r'@@[A-Z]+@@', head + tail):
@@ -136,6 +146,8 @@ def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('--godot', default=os.getenv('GODOT', 'godot'), help='Godot 4.8 console executable')
     args.add_argument('--out', type=Path, default=GAME.parent / 'Golmok-dist', help='Destination directory')
+    args.add_argument('--reuse-engine', action='store_true',
+                      help='Keep the engine files in web/ and rebuild only the packs (no export templates)')
     options = args.parse_args()
     config = (GAME / 'project.godot').read_text(encoding='utf8')
     version = re.search(r'^config/version="([0-9.]+)"', config, re.M)[1]
@@ -150,12 +162,33 @@ def main():
         shutil.copytree(GAME, game, ignore=shutil.ignore_patterns('.godot', '.git', 'web', 'build_web', '.env*', 'export_credentials.cfg'))
         export.mkdir()
         target.mkdir()
-        subprocess.run([options.godot, '--headless', '--path', str(game),
-                        '--export-release', 'Web', str(export / 'index.html')], check=True)
-        assemble(export, target, version)
+        run = [options.godot, '--headless', '--path', str(game)]
+        if options.reuse_engine:
+            for name in ASSETS:
+                if name != 'index.pck':
+                    shutil.copyfile(GAME / 'web' / name, export / name)
+            subprocess.run(run + ['--import'], check=True)
+            subprocess.run(run + ['--export-pack', 'Web', str(export / 'index.pck')], check=True)
+            config = json.loads(CONFIG.search((GAME / 'web/index.html').read_text(encoding='utf8'))[1])
+            config['fileSizes']['index.pck'] = (export / 'index.pck').stat().st_size
+        else:
+            subprocess.run(run + ['--export-release', 'Web', str(export / 'index.html')], check=True)
+            config = json.loads(CONFIG.search((export / 'index.html').read_text(encoding='utf8'))[1])
+        parts = [p for p in sorted((game / 'models').rglob('*.res')) if PARTS.search(p.as_posix())]
+        preset = game / 'export_presets.cfg'
+        text = preset.read_text(encoding='utf8')
+        if len(parts) < 10 or 'exclude_filter=""' not in text:
+            raise ValueError('Cannot split the character files')
+        names = ','.join(p.relative_to(game).as_posix() for p in parts)
+        preset.write_text(text.replace('exclude_filter=""', f'exclude_filter="{names}"', 1), encoding='utf8')
+        (root / 'lean').mkdir()
+        lean = root / 'lean' / 'index.pck'
+        subprocess.run(run + ['--export-pack', 'Web', str(lean)], check=True)
+        assemble(export, target, version, config, game, lean, parts)
         for src in sorted(target.rglob('*')):
             if src.is_file():
-                dest = (GAME / 'web' / src.name if src.parent.name == 'Golmok-Web' else out / src.name)
+                site = target / 'Golmok-Web'
+                dest = GAME / 'web' / src.relative_to(site) if site in src.parents else out / src.name
                 dest.parent.mkdir(exist_ok=True, parents=True)
                 # Moving files out of TemporaryDirectory on Windows preserves
                 # its private ACL. Create the new file in its final directory.

@@ -185,6 +185,8 @@ func capture():
 		await get_tree().create_timer(.16).timeout
 		if token!=shot_revision:continue
 		if not is_instance_valid(game):break
+		# Wait for the character files (web) before posing for the photo.
+		if not game.parts.missing(game.account).is_empty():continue
 		# The lobby may be rotated, zoomed in or previewing an unowned item.
 		# Use only the committed outfit and a neutral, deterministic pose.
 		var camera=Preview.new()
