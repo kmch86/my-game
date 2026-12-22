@@ -17,12 +17,37 @@ static func available(path):
 	return ResourceLoader.has_cached(path) or ResourceLoader.exists(path)
 
 static func missing(account,tiles=false):
+	return names(account,tiles).filter(func(path):return not available(path))
+
+static func names(account,tiles=false):
 	var tag=["Jin","Mina"][account.data.sex]
 	var list=[HAIR+tag+".res",KIT+tag+"Art.res",KIT+tag+str(account.shape())+".res"]
 	var style=account.appearance().get("hair",0)
 	if style>0:list.append(HAIR+tag+str((style-1)/16)+".res")
 	if tiles:list.append(HAIR+tag+"Tiles.res")
-	return list.filter(func(path):return not available(path))
+	return list
+
+static func file_name(path):
+	return path.trim_prefix("res://models/").replace("/","-")
+
+# The web page starts downloading this list next visit, while the engine boots.
+var remembered=[]
+func remember(account):
+	if not OS.has_feature("web"):return
+	var list=names(account)
+	if list==remembered:return
+	remembered=list
+	var saved=JSON.stringify(list.map(func(path):return file_name(path)))
+	JavaScriptBridge.eval("try{localStorage.setItem('golmok:parts',JSON.stringify(%s))}catch(e){}"%saved)
+
+# Bytes the page already downloaded, if they have arrived.
+func early(path):
+	if not OS.has_feature("web"):return false
+	var key=file_name(path)
+	var data=JavaScriptBridge.eval("window.golmokParts&&window.golmokParts['%s']||null"%key)
+	if not data is PackedByteArray:return false
+	JavaScriptBridge.eval("delete window.golmokParts['%s']"%key)
+	return keep(path,data)
 
 func fetch(list):
 	busy=true
@@ -32,6 +57,9 @@ func fetch(list):
 	show()
 	queue_redraw()
 	for path in list:
+		if early(path):
+			done+=1
+			continue
 		var request=HTTPRequest.new()
 		# The browser already unpacks compressed responses.
 		request.accept_gzip=false
@@ -40,7 +68,7 @@ func fetch(list):
 		active.append(request)
 		request.request_completed.connect(_arrived.bind(path,request),CONNECT_ONE_SHOT)
 		var url=str(JavaScriptBridge.eval("new URL('parts/',location.href).href"))
-		if request.request(url+path.trim_prefix("res://models/").replace("/","-"))!=OK:
+		if request.request(url+file_name(path))!=OK:
 			_arrived(HTTPRequest.RESULT_CANT_CONNECT,0,[],PackedByteArray(),path,request)
 
 func _arrived(result,code,_headers,body,path,request):

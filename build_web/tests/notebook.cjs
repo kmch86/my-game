@@ -18,7 +18,7 @@ async function device(){
   if(u.origin===game){
    const name=u.pathname==='/'?'index.html':u.pathname.slice(1);
    if(name==='favicon.ico')return r.fulfill({status:204});
-   if(/^[a-z.]+$/.test(name)&&fs.existsSync(path.join(web,name))){
+   if((/^[a-z.]+$/.test(name)||/^parts\/(kit|hair)-[A-Za-z0-9]+\.res$/.test(name))&&fs.existsSync(path.join(web,name))){
     const ext=path.extname(name);
     return r.fulfill({path:path.join(web,name),contentType:{'.html':'text/html;charset=utf-8','.js':'application/javascript','.wasm':'application/wasm','.pck':'application/octet-stream'}[ext]||'application/octet-stream'})
    }

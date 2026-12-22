@@ -535,6 +535,7 @@ func _process(dt):
 func fetch_parts():
 	var editing=state=="lobby" and (lobby.editing_hair() or lobby.hair.expanded)
 	var need=Parts.missing(account,editing)
+	parts.remember(account)
 	if not parts.busy:
 		if not need.is_empty():
 			lobby.cancel_gestures()
