@@ -1,4 +1,5 @@
 extends RefCounted
+const Alley=preload("res://models/alley_art.gd")
 
 const Art=preload("res://ticket_art.gd")
 const P=preload("res://ui_palette.gd")
@@ -198,8 +199,12 @@ func draw(a):
 		a.box(x,y,w,36,Art.Y if gold else lane[2])
 		a.txt(lane[0],x+13,y+18,17,Art.K,-1,true)
 		if i==today:
-			a.box(x+74,y+7,54,22,Art.K)
-			a.txt("오늘 추천",x+101,y+18,11,Art.PAPER,0,true)
+			a.box(x+68,y+7,34,22,Art.K)
+			a.txt("오늘",x+85,y+18,11,Art.PAPER,0,true)
+		var scale=minf(1.,(w-188.)/84.)
+		a.draw_set_transform(Vector2(x+w*.5+14,y+17),0.,Vector2.ONE*scale)
+		Alley.stamp_scene(a,i,Vector2.ZERO,one.got,two.got,gold)
+		a.draw_set_transform(Vector2.ZERO)
 		a.txt("금박 완성" if gold else "표 완성" if complete else "그림 %d/2"%int(one.got or two.got),r.end.x-12,y+18,13,Art.K,1,true)
 		for j in 2:draw_game(a,i,j)
 		var mid=halves(a,i,1).position
@@ -208,7 +213,6 @@ func draw(a):
 		else:a.box(mid.x,y+36,2,r.size.y-36,lane[2])
 		if gold:
 			a.draw_rect(r.grow(-2),Art.Y,false,4)
-			Art.star(a,Vector2(r.end.x-82,y+18),9,Art.PAPER)
 		for edge in [x,r.end.x]:Art.punch(a,edge,y+36,P.BACKGROUND)
 	var back=a.layout.home_button()
 	a.draw_rect(back,Art.Y)

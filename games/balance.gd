@@ -50,7 +50,8 @@ func paint():
 	var v=Vector2.RIGHT.rotated(a)
 	var color=CORAL if warning>0 else MINT if absf(angle)<=5 else SUN
 	disk(p+Vector2(0,23),22,LIT)
-	line(p-v*148,p+v*148,color,10)
+	Props.at(ui,Alley.PLANK,p+Vector2.DOWN.rotated(a)*6,Vector2(296,20),a)
+	line(p-v*148,p+v*148,color,4)
 	ui.draw_set_transform(p,a*.48)
 	actor(Vector2.ZERO,198)
 	ui.draw_set_transform(Vector2.ZERO)

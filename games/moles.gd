@@ -13,7 +13,7 @@ func step(_dt):
 	if time>=next and targets.size()<2:
 		var i=rng.randi_range(0,8)
 		while targets.has(i):i=(i+1)%9
-		targets[i]=[time+duration,rng.randf()<.24]
+		targets[i]=[time+duration,rng.randf()<.24,time]
 		next=time+duration*.63
 	course="%d단계   ·   노출 %.1f초"%[phase+1,duration]
 	status="잡은 수 %d   ·   실수 %d"%[hits,tie]
@@ -41,14 +41,20 @@ func paint():
 		disk(p,38,INK)
 		if not targets.has(i):continue
 		var friend=targets[i][1]
-		for side in [-1,1]:disk(p+Vector2(side*21,-18),10,CORAL if friend else SUN)
-		disk(p,30,Color("ffc6a0") if friend else Color("b5805f"))
+		var remaining=targets[i][0]-time
+		var rise=smoothstep(0.,.075,minf(time-targets[i][2],remaining))
+		var center=p+Vector2.DOWN*5*(1.-rise)
+		Props.at(ui,Alley.MOLE,center,Vector2(65,53)*lerpf(.86,1.,rise))
 		for side in [-1,1]:
-			disk(p+Vector2(side*11,-4),3,INK)
-			if friend:disk(p+Vector2(side*9,-25),9,CORAL)
+			if friend:
+				disk(center+Vector2(side*10,-22),10,INK)
+				disk(center+Vector2(side*10,-22),8,CORAL)
 			else:
-				for h in [0,6]:line(p+Vector2(side*8,8),p+Vector2(side*29,h+6),PAPER,2)
-		disk(p+Vector2(0,6),5,INK)
-		if friend:disk(p+Vector2(0,-25),5,SUN)
+				for h in [-1,1]:
+					var start=center+Vector2(side*10,8+h*2)
+					var tip=center+Vector2(side*32,9+h*6)
+					line(start,tip,INK,5)
+					line(start,tip,PAPER,3)
+		if friend:disk(center+Vector2(0,-22),5,SUN)
 		ui.draw_arc(p,38,-PI*.5,-PI*.5+TAU*minf(1,targets[i][0]-time),32,MINT,2)
 	txt("수염을 찾아요",180,527,16,ACCENT)

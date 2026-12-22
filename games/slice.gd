@@ -129,6 +129,7 @@ func step(dt):
 	if kept!=items.size():items.resize(kept)
 	status="한 획 최대 %d개"%largest
 func paint():
+	Alley.market(ui,true)
 	for a in items:
 		if a.bad:
 			var pts=PackedVector2Array()
@@ -140,4 +141,6 @@ func paint():
 			var kind=[2,7,4,1][ui.COLORS.find(a.c)-1]
 			Props.fruit(ui,kind,a.p,a.r,clampf(a.v.x*.002,-.42,.42))
 	for i in range(1,trail.size()):line(trail[i-1][0],trail[i][0],Color.WHITE,3)
-	if notice>0:txt(message,180,120,17,ui.GOLD)
+	if notice>0:
+		box(83,100,194,38,ui.BG)
+		txt(message,180,120,17,ui.GOLD)

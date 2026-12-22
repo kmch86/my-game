@@ -1,4 +1,5 @@
 extends RefCounted
+const Alley=preload("res://models/alley_art.gd")
 
 # Drawing and picking use the same rectangles from screen_layout.gd.
 const P=preload("res://ui_palette.gd")
@@ -179,8 +180,14 @@ static func guide(a,x,cube):
 	a.box(x-164,y,91,line_y-y,P.INK)
 	a.txt(title,x-119,(line_y+y)*.5,14,STOCK,0,true)
 	a.txt(tag,x-61,(line_y+y)*.5,14,P.INK,-1,true)
-	Art.check(a,x+114,(line_y+y)*.5-5,8,5,P.INK)
-	if full:Art.gesture(a,a.id,x,line_y+extra*.5+9,tint)
+	if a.id in [2,5]:Alley.shop_sign(a,x+112,(line_y+y)*.5,82)
+	elif a.id in [3,6]:Alley.rect(a,Alley.AWNING,x+68,y+9,86,19)
+	elif a.id in [0,7]:Alley.rect(a,Alley.FENCE,x+68,y+8,85,23)
+	else:Art.check(a,x+114,(line_y+y)*.5-5,8,5,P.INK)
+	if full:
+		Art.gesture(a,a.id,x,line_y+extra*.5+9,tint)
+		if a.id==6:Alley.scale_with_apple(a,x-103,line_y+extra*.5+10,48)
+		if a.id==2:Alley.rect(a,Alley.SHELF,x-134,line_y+9,56,56)
 	var mid=line_y+(16 if cube else 28)+extra
 	fit(a,first,x,mid,305,16 if cube else 18,P.INK,true)
 	var seam=mid+(14 if cube else 25)
@@ -208,8 +215,15 @@ static func result(a,x):
 	for j in 25:a.box(x-147+j*12,top+70,7,1,Color("ad9777"))
 	for side in [-156,156]:a.draw_circle(Vector2(x+side,top+70),6,P.BACKGROUND)
 	fit(a,a.reason,x,top,313,18,P.INK,true)
-	fit(a,parts[0].strip_edges(),x,top+48,310,39,Color("b82f17"),true)
-	if parts.size()>1:fit(a,parts[1].strip_edges(),x,top+84,310,15,P.INK)
+	if a.id in [0,7] and a.last:
+		var value_text=("%d px"%a.last[1]) if a.id==0 else ("%d회"%a.last[0])
+		Alley.board(a,x+92,top+43,value_text)
+		fit(a,parts[0].strip_edges(),x-54,top+48,192,37,Color("b82f17"),true)
+	else:fit(a,parts[0].strip_edges(),x,top+48,310,39,Color("b82f17"),true)
+	if a.id==0 and a.last:
+		a.txt("이번 점수",x-54,top+84,13,P.INK,0,true)
+		a.txt("달린 거리",x+92,top+84,13,P.INK,0,true)
+	elif parts.size()>1:fit(a,parts[1].strip_edges(),x,top+84,310,15,P.INK)
 	fit(a,a.game.detail(),x,top+109,312,14,P.INK)
 	fit(a,a.account.reward,x,top+143,312,15,P.GOLD,true)
 	if not wide:

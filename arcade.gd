@@ -126,6 +126,7 @@ const GOLD=Palette.GOLD
 const COLORS=[RED,GOLD,GREEN,Color("71acff"),Color("c594ff"),Color("f7f8ff")]
 var font
 var bold
+var updater
 var is_web=OS.has_feature("web")
 var web_screen=""
 var layout=preload("res://screen_layout.gd").new()
@@ -236,6 +237,10 @@ func _ready():
 	window.size_changed.connect(update_display)
 	update_display()
 	get_tree().quit_on_go_back=false
+	if OS.has_feature("android") and not test:
+		updater=preload("res://android_update.gd").new()
+		add_child(updater)
+		updater.check()
 	if is_web:
 		RenderingServer.frame_post_draw.connect(_web_ready,CONNECT_ONE_SHOT)
 
@@ -270,6 +275,7 @@ func place_canvas(view,safe):
 	position=layout.offset
 	scale=Vector2.ONE*layout.scale
 	if state=="lobby":lobby.resize()
+	if updater and updater.visible:updater.queue_redraw()
 	queue_redraw()
 
 func toggle_fullscreen():
@@ -441,6 +447,9 @@ func _notification(what):
 		lobby.cancel_gestures()
 		pause()
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		if updater and updater.visible:
+			updater.dismiss()
+			return
 		if state=="lobby" and lobby.tab==0:get_tree().quit()
 		else:back()
 
@@ -551,6 +560,10 @@ func _input(e):
 		var press=(e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)
 		if press and parts.failed and parts.Notice.RETRY.has_point(to_local(e.position)):
 			parts.fetch(Parts.missing(account,lobby.editing_hair() or lobby.hair.expanded))
+		return
+	if updater and updater.visible:
+		updater.handle(e)
+		get_viewport().set_input_as_handled()
 		return
 	if notebook and notebook.choosing:
 		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:notebook.select_legacy(to_local(e.position))

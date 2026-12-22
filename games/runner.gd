@@ -186,6 +186,7 @@ func pose():
 	view.pose_ready(now,(FLOOR_Y-foot)*.0046,4.8*pow(speed/START_SPEED,2.))
 
 func paint():
+	Alley.playground(ui,FLOOR_Y,distance)
 	box(0,FLOOR_Y,360,120,ui.PANEL)
 	box(0,FLOOR_Y,360,3,ui.MUTED)
 	for i in 9:box(i*48-fmod(distance,48),482,21,2,ui.SOFT)

@@ -55,7 +55,10 @@ func step(dt):
 func paint():
 	for a in pads:
 		var y=277+peak-a[1]
-		if y>=90 and y<570:box(px(a)-36,y,72,9,SUN if a[2] else MINT)
+		if y>=90 and y<570:
+			var left=px(a)-36
+			Alley.rect(ui,Alley.SPRING,left,y,72,24)
+			box(left,y,72,5,SUN if a[2] else MINT)
 	actor(Vector2(x,277+peak-height),85)
 	for i in 7:
 		var y=100+i*78+fmod(peak,78)

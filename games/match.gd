@@ -200,6 +200,7 @@ func step(dt):
 			generate()
 			phase="idle"
 func paint():
+	Alley.toy_shop(ui,true)
 	box(19,126,322,5,ui.SOFT)
 	box(19,126,322*remaining/60,5,ui.ACCENT)
 	for i in 49:
@@ -218,5 +219,8 @@ func paint():
 		if phase=="clear" and i in hits:r*=delay/.19
 		if phase=="fall":p.y-=offsets[i]*CELL*pow(delay/.19,2)
 		if p.y>=START.y:ui.symbol(p,board[i],r)
+	if phase!="shuffle" and chain<=0:
+		var tex=Alley.SHELF
+		ui.draw_texture_rect_region(tex,Rect2(92,514,176,58),Rect2(Vector2(0,tex.get_height()*.67),Vector2(tex.get_width(),tex.get_height()*.33)))
 	if phase=="shuffle":txt("다시 섞는 중",180,532,16,ui.GOLD)
 	elif chain>0:txt("%d연쇄    ×%d"%[chain,mini(chain,5)],180,532,16,ui.GOLD)

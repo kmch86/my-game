@@ -123,6 +123,7 @@ func pose():
 	view.pose_ready(now,.245*height)
 
 func paint():
+	Alley.court(ui)
 	var t=phase/period
 	var view=ui.lobby.view
 	var height=lift()

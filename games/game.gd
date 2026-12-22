@@ -1,4 +1,5 @@
 extends RefCounted
+const Alley=preload("res://models/alley_art.gd")
 const Props=preload("res://models/prop_art.gd")
 var ui
 var face

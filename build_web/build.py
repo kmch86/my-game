@@ -106,6 +106,9 @@ def assemble(export, target, version, config, game, lean, parts):
     manifest = {'version': version, 'notes': (HERE / 'release_notes.txt').read_text(encoding='utf8').strip()}
     for name, contents in [('items.json', item_catalog(GAME)), ('version.json', manifest)]:
         (site / name).write_text(json.dumps(contents, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+    android = GAME / 'web' / 'android.json'
+    if android.is_file():
+        shutil.copyfile(android, site / android.name)
     headers = GAME / 'web' / 'vercel.json'
     if headers.is_file():
         shutil.copyfile(headers, site / headers.name)

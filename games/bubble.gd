@@ -205,10 +205,13 @@ func bubble(p,c,r=20):
 	disk(p,r,ui.COLORS[c])
 	txt(["●","■","▲","◆","＋"][c],p.x,p.y,13,ui.BG)
 func paint():
+	Alley.toy_shop(ui,false)
 	box(12,84,336,3+drop*DY,ui.SOFT)
 	for x in [10,348]:box(x,84,2,400,ui.SOFT)
 	box(12,484,336,2,ui.RED)
 	for q in grid:bubble(location(q),grid[q])
+	var heading=direction(aim) if aiming and aim.y<537 else velocity.normalized() if flying else Vector2.UP
+	Alley.cannon(ui,BASE,heading)
 	if aiming and aim.y<537 and aim.distance_to(BASE)>27:
 		var p=BASE
 		var v=direction(aim)*11
@@ -222,7 +225,7 @@ func paint():
 				bounced=true
 			if p.y<=108+drop*DY or contact_at(p,true)!=null:break
 			disk(p,2,Color.WHITE)
-	ui.draw_arc(BASE,26,0,TAU,40,ui.MUTED,2)
+	if not flying:ui.draw_arc(BASE,21,0,TAU,40,ui.MUTED,2)
 	bubble(ball,current)
 	txt("다음",277,537,12,ui.MUTED)
 	bubble(Vector2(319,537),next,15)

@@ -168,17 +168,17 @@ func fruit(p,k,radius=0):
 	disk(label,n*.60,Color("221418de"))
 	txt(k+1,label.x,label.y,n,Color.WHITE)
 func paint():
+	Alley.market(ui,false)
 	var count=[3,2,1,1][phase]
 	txt("다음",324-count*34,103,12,ui.MUTED)
 	for i in count:
 		var p=Vector2(333-(count-1-i)*34,103)
 		fruit(p,sequence[i+1],13)
-	box(16,171,4,389,ui.MUTED)
-	box(340,171,4,389,ui.MUTED)
-	box(16,BOTTOM,328,4,ui.MUTED)
 	for i in 20:box(20+16*i,LINE,10,2,ui.RED)
 	if pending==null and cooldown<=0:
 		box(x,155,1,398,ui.SOFT)
 		fruit(Vector2(x,139),preview)
 	for a in fruits:fruit(a.p,a.kind)
-	if warning>0:txt("%.1f초"%(2-warning),56,103,15,ui.RED)
+	if warning>0:
+		box(17,88,78,31,ui.BG)
+		txt("%.1f초"%(2-warning),56,103,15,ui.RED)
