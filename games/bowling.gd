@@ -103,10 +103,9 @@ func paint():
 	for pin in pins:
 		var p=pin[0]
 		if pin[2] and state!="roll":continue
-		disk(p,11,PAPER if not pin[2] else FAINT)
-		disk(p,6,CORAL)
-		disk(p,3,PAPER)
+		var fallen=pin[2]
+		disk(p+Vector2(1,2),10,Color(INK,.35))
+		Props.at(ui,Props.PIN,p+Vector2.UP*9,Vector2(16,39),1.35 if fallen else 0.,.65 if fallen else 1.)
 	if state=="aim":dashed(pos,mid if mid!=null else Vector2(pos.x,260),MINT)
-	disk(pos,18,BLUE)
-	for a in [Vector2(-5,-6),Vector2(4,-6),Vector2(0,3)]:disk(pos+a,2,INK)
+	ui.ball_view.paint(ui,pos,18,(502-pos.y)/18.,Vector3(1.,spin/400.,0.).normalized())
 	notice(310)

@@ -159,16 +159,20 @@ func step(dt):
 	if warning>=1.25 and warning-dt<1.25:face.react(face.AFRAID,.68,4)
 	if warning>=2:finish("경계선을 2초 넘었어요")
 	status="%d개 낙하   ·   다음 %s"%[drops,FRUIT[next]]
-func fruit(p,k):
-	disk(p,RAD[k],PALETTE[k])
-	txt(k+1,p.x,p.y,mini(22,RAD[k]),ui.BG)
+func fruit(p,k,radius=0):
+	var r=radius if radius else RAD[k]
+	disk(p,r,Color(PALETTE[k],.3))
+	Props.fruit(ui,k,p,r)
+	var n=mini(22,r)
+	var label=p+Vector2.DOWN*r*.14
+	disk(label,n*.60,Color("221418de"))
+	txt(k+1,label.x,label.y,n,Color.WHITE)
 func paint():
 	var count=[3,2,1,1][phase]
 	txt("다음",324-count*34,103,12,ui.MUTED)
 	for i in count:
 		var p=Vector2(333-(count-1-i)*34,103)
-		disk(p,13,PALETTE[sequence[i+1]])
-		txt(sequence[i+1]+1,p.x,p.y,13,ui.BG)
+		fruit(p,sequence[i+1],13)
 	box(16,171,4,389,ui.MUTED)
 	box(340,171,4,389,ui.MUTED)
 	box(16,BOTTOM,328,4,ui.MUTED)

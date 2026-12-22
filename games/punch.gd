@@ -52,9 +52,8 @@ func paint():
 	bar(16,98,328,4,1-time/30)
 	var x=180+24*exp(-10*(time-impact))*sin(29*(time-impact))
 	line(Vector2(180,106),Vector2(x,148),FAINT,5)
-	box(x-41,148,82,145,Color("bd5161"))
-	box(x-41,165,82,15,LIT)
-	box(x-41,261,82,15,LIT)
+	Props.at(ui,Props.BAG,Vector2(x,220.5),Vector2(82,145))
+	label(str(combo),x+1,221,32,INK)
 	label(str(combo),x,219,32)
 	for j in 2:
 		var p=Vector2(91+178*j,410)

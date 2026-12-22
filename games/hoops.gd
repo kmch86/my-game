@@ -11,6 +11,7 @@ var streak=0
 var made=false
 var hits=0
 var reset_at=0.
+var released=0.
 func setup():
 	hint="공에서 아래로 당겼다가 놓으세요"
 func down(p):
@@ -28,6 +29,7 @@ func up(p):
 		drop_aim()
 		return
 	gestures.strike(&"Hoop_Shoot","release")
+	released=time
 	flying=true
 	fired+=1
 	made=false
@@ -67,18 +69,14 @@ func step(dt):
 func paint():
 	for i in 10:box(24+32*i,105,25,4,ACCENT if i<fired else LIT)
 	var p=hoop
-	box(p.x-49,p.y-65,98,53,LIT)
-	ui.draw_rect(Rect2(p.x-22,p.y-44,44,29),PAPER,false,2)
-	for j in 7:line(p+Vector2((j-3)*10,0),p+Vector2((j-3)*6,39),FAINT,1)
-	box(p.x-33,p.y-3,66,6,CORAL)
+	Props.at(ui,Props.BOARD,p+Vector2.UP*38,Vector2(98,54))
+	Props.at(ui,Props.NET,p+Vector2.DOWN*17,Vector2(68,45))
 	if aiming:
 		for j in 19:
 			var t=j*.032
 			disk(pos+vel*t+GRAVITY*t*t*.5,2,MINT)
 		arrow(pos,pos-vel/6.4,SUN)
 	if not flying:bar(51,548,258,6,vel.length()/794. if aiming else 0)
-	disk(pos,15,Color("ff984f"))
+	ui.ball_view.paint(ui,pos,15,0. if not flying else (time-released)*6.,Vector3(0.2,0.1,1).normalized())
 	ring(pos,15,INK)
-	line(pos+Vector2.UP*14,pos+Vector2.DOWN*14,INK)
-	line(pos+Vector2.LEFT*14,pos+Vector2.RIGHT*14,INK)
 	notice(354)

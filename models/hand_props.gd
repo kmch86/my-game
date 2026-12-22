@@ -1,4 +1,5 @@
 extends RefCounted
+const Props=preload("res://models/prop_art.gd")
 
 # The score panel is a miniature of the action, independent of the board's
 # hit areas. Resolve both hands with the same camera as the character.
@@ -29,9 +30,7 @@ static func draw(a,r):
 			if k==&"Hoop_Shoot" and f>=track.marker(k,"release"):return
 			c+=Vector2(0,-4)*scale
 			a.draw_circle(c,7.6*scale,a.BG)
-			a.draw_circle(c,6.6*scale,a.ACCENT)
-			a.draw_line(c-Vector2(6,0)*scale,c+Vector2(6,0)*scale,a.BG,scale)
-			a.draw_line(c-Vector2(0,6)*scale,c+Vector2(0,6)*scale,a.BG,scale)
+			Props.at(a,Props.HOOPS,c,Vector2.ONE*13.2*scale)
 		"archery":
 			var up=l+Vector2(-7,-22)*scale
 			var down=l+Vector2(-7,22)*scale
@@ -41,18 +40,16 @@ static func draw(a,r):
 			if k!=&"Bow_Release":a.draw_line(h,l+Vector2(6,0)*scale,white,1.5*scale,true)
 		"darts":
 			if f>=track.marker(k,"release"):return
-			a.draw_line(h-Vector2(4,0)*scale,h+Vector2(8,0)*scale,white,2*scale)
-			a.draw_circle(h-Vector2(4,0)*scale,2.5*scale,red)
+			Props.at(a,Props.DART,h,Vector2(18,5)*scale,PI)
 		"bowling":
 			if k==&"Bowl_Roll" and f>=track.marker(k,"release"):return
-			a.draw_circle(h,6.6*scale,a.COLORS[3])
-			for d in [Vector2(-2,-2),Vector2(2,-2),Vector2.DOWN]:a.draw_circle(h+d*scale,scale,a.BG)
+			Props.at(a,Props.BOWL,h,Vector2.ONE*13.2*scale)
 		"golf":
 			var contact=f-track.marker(k,"impact")
 			tip=Vector2(c.x+clampf(contact*.56,-11.,11.)*scale,r.end.y-7*scale)
 			a.draw_line(c,tip,white,1.7*scale,true)
 			a.draw_line(tip-Vector2(3,0)*scale,tip+Vector2(3,0)*scale,gold,3*scale)
-			if contact<0.:a.draw_circle(r.position+Vector2(44,93)*scale,2.2*scale,white)
+			if contact<0.:Props.at(a,Props.GOLF,r.position+Vector2(44,93)*scale,Vector2.ONE*5*scale)
 		"punch":
 			for hand in [h,l]:
 				a.draw_circle(hand,5.5*scale,a.BG)

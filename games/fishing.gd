@@ -66,17 +66,14 @@ func paint():
 		box(x,272+j*21,28,2,LIT)
 	var y=311 if hooked or time>=bite else 248+sin(time*5)*6
 	line(Vector2(28,157),Vector2(180,y),FAINT,2)
-	box(174,y-22,12,39,PAPER)
-	box(174,y-22,12,18,CORAL)
+	Props.at(ui,Props.FLOAT,Vector2(180,y-2.5),Vector2(13,39))
 	for i in 3:
 		var known=ui.account.data.fish&(1<<i)
 		txt(KINDS[i]+("  발견" if known else "  ?"),70+i*110,122,14,MINT if known else FAINT)
 	label("장력 조절" if hooked else ("지금!" if time>=bite else "기다려요"),180,186,22,SUN)
 	if hooked:
 		var p=Vector2(180+sin(time*6)*30,352)
-		disk(p,19,ui.COLORS[species])
-		ui.draw_colored_polygon([p,p+Vector2(33,-15),p+Vector2(33,15)],ui.COLORS[species])
-		disk(p-Vector2(8,4),3,INK)
+		Props.at(ui,Props.FISH[species],p,Vector2(69,40),sin(time*6.)*.12)
 	box(30,430,300,22,INK)
 	box(135,430,105,22,MINT)
 	box(27+tension*3,423,6,36,SUN)

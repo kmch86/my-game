@@ -1,4 +1,5 @@
 extends RefCounted
+const Props=preload("res://models/prop_art.gd")
 var ui
 var face
 var action

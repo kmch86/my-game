@@ -9,8 +9,10 @@ const Y=Color("ffce39")
 const G=Color("55db9b")
 const B=Color("6ccaff")
 var a
+var shadow=false
 
 func path(coords,c=K,w=4):
+	if shadow:c=K
 	var points=PackedVector2Array()
 	for j in range(0,coords.size(),2):points.append(Vector2(coords[j],coords[j+1]))
 	if w==0:a.draw_colored_polygon(points,c)
@@ -21,17 +23,18 @@ func shape(coords,c):
 	path(coords+coords.slice(0,2),K,3)
 
 func dot(x,y,r,c=K,edge=true):
-	a.draw_circle(Vector2(x,y),r,c,true,-1,true)
+	a.draw_circle(Vector2(x,y),r,K if shadow else c,true,-1,true)
 	if edge and c!=K:a.draw_circle(Vector2(x,y),r,K,false,3,true)
 
 func block(x,y,w,h,c):
-	a.box(x,y,w,h,c)
+	a.box(x,y,w,h,K if shadow else c)
 	a.draw_rect(Rect2(x,y,w,h),K,false,3)
 
 func shine(x,y):
 	dot(x,y,3,W,false)
 
-func draw(canvas,id,center,size):
+func draw(canvas,id,center,size,silhouette=false):
+	shadow=silhouette
 	a=canvas
 	a.draw_set_transform(center-Vector2.ONE*size*.5,0,Vector2.ONE*size/64.)
 	match id:
@@ -242,4 +245,5 @@ func draw(canvas,id,center,size):
 			a.txt("8",35,28,24,K,0,true)
 		_:dot(32,32,21,W)
 	a.draw_set_transform(Vector2.ZERO)
+	shadow=false
 	a=null

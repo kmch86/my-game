@@ -135,6 +135,5 @@ func paint():
 		head(q+v+Vector2.UP*31,18)
 		arrow(q+Vector2(0,17),q+Vector2(v.x*1.5,17+(-20 if chosen<3 else 20)),SUN)
 	var radius=17. if selected<0 else lerpf(17.,10.,smoothstep(0.,.29,shot_age()))
-	disk(p,radius,PAPER)
-	disk(p,radius*.40,INK)
+	ui.ball_view.paint(ui,p,radius,(BALL.y-p.y)/22.,Vector3(1.,.4,0.).normalized())
 	notice(538)

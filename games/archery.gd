@@ -65,6 +65,8 @@ func paint():
 		disk(p,3,MINT)
 		bar(40,507,280,6,(release-time)/5)
 	if hit!=null:
+		var tilt=-.72 if hit.x<180 else -2.42
+		Props.at(ui,Props.ARROW,hit+Vector2.from_angle(tilt)*35,Vector2(70,12),tilt)
 		disk(hit,6,PAPER)
 		disk(hit,4,INK)
 		notice(507)

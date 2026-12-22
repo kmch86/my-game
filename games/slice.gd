@@ -135,6 +135,9 @@ func paint():
 			for i in 22:pts.append(a.p+Vector2.from_angle(i*TAU/22+time)*(28 if i%2 else 17))
 			ui.draw_colored_polygon(pts,a.c)
 			txt("!",a.p.x,a.p.y,21,ui.BG)
-		else:disk(a.p,a.r,a.c)
+		else:
+			# Reuse the existing colour roll so cosmetic variety never consumes gameplay RNG.
+			var kind=[2,7,4,1][ui.COLORS.find(a.c)-1]
+			Props.fruit(ui,kind,a.p,a.r,clampf(a.v.x*.002,-.42,.42))
 	for i in range(1,trail.size()):line(trail[i-1][0],trail[i][0],Color.WHITE,3)
 	if notice>0:txt(message,180,120,17,ui.GOLD)

@@ -86,7 +86,7 @@ func paint():
 	for j in [-1,1]:
 		for k in 2:
 			var a=p+d*(98+k*14)*j
-			line(a-d.orthogonal()*31,a+d.orthogonal()*31,BLUE if k else CORAL,12)
+			Props.at(ui,Props.PLATE,a,Vector2(15 if k else 19,58 if k else 62),d.angle())
 	box(26,420,308,21,LIT)
 	if lifting:
 		box(152,420,56,21,MINT)

@@ -276,7 +276,7 @@ static func split_screen(a):
 	fit(a,a.measure(id,a.record(id),true),x,471,332,18,a.GOLD,true)
 	if over:
 		result(a,y)
-		if a.previous and a.last:fit(a,"이전 최고   "+a.measure(id,a.previous),y,344,314,14,a.MUTED)
+		if a.previous and a.last:fit(a,"이전 최고   "+a.measure(id,a.previous),y,316 if a.souvenirs.summary else 344,314,14,a.MUTED)
 	else:
 		guide(a,y,cube)
 		if ready and a.MODES.has(id):

@@ -3,6 +3,7 @@ extends Node2D
 const Ranking=preload("res://games/ranking.gd")
 const GROUPS=["기본","아케이드","퍼즐","스포츠"]
 const Collection=preload("res://games/collection.gd")
+var souvenirs=preload("res://souvenirs.gd").new()
 var page=0
 var last_choice=-1
 const TierUI=preload("res://tier_display.gd")
@@ -141,8 +142,11 @@ var state="lobby":
 		state=value
 		if was_playing!=(state=="play" or show_impact) and layout.wide and is_node_ready():
 			place_canvas(layout.canvas,layout.area)
+var directory=preload("res://lobby_directory.gd").new()
 var lobby=preload("res://lobby.gd").new()
 var portrait
+const BallView=preload("res://models/ball_view.gd")
+var ball_view
 var account=preload("res://profile.gd").new()
 var id=0
 var modes=[0,0,0,0,0,0,0,0,0,0]
@@ -198,6 +202,7 @@ func _ready():
 		voices.append(voice)
 	account.setup(test,records,notebook==null)
 	if notebook:notebook.load_game()
+	souvenirs.refresh(self)
 	lobby.setup(self,account)
 	if notebook:notebook.launch()
 	var window=get_window()
@@ -312,11 +317,12 @@ func burst(p,c,n=6):
 	for i in n:
 		fx.append([p,Vector2.from_angle(TAU*i/n)*(46+17*(i%3)),c,0.28])
 
-func tag(i):
-	if i>=10:return "arc1/%d/%d"%[i,modes[i]]
+func tag(i):return mode_tag(i,modes[i])
+func mode_tag(i,mode):
+	if i>=10:return "arc1/%d/%d"%[i,mode]
 	if i==0:return "runner/2"
-	if i==4 and modes[i] in [2,5,8]:return "4/"+str([2,5,8].find(modes[i]))
-	return "v3/%d/%d"%[i,modes[i]]
+	if i==4 and mode in [2,5,8]:return "4/"+str([2,5,8].find(mode))
+	return "v3/%d/%d"%[i,mode]
 func record(i):
 	return records.get(tag(i),[])
 func measure(i,a,full=false):
@@ -363,6 +369,11 @@ func start():
 	portrait.age=0.
 	portrait.performance.start(id,lobby.mood,retry)
 	state="play"
+	if id in BallView.SCENES:
+		if not ball_view:
+			ball_view=BallView.new()
+			add_child(ball_view)
+			ball_view.setup(id)
 	game=GAMES[id].new()
 	game.init(self,modes[id])
 	if id in ACTOR_GAMES:
@@ -383,6 +394,7 @@ func finish(why,values,valid):
 		records[tag(id)]=last
 		save()
 	account.finish(id,last,best)
+	souvenirs.result(self)
 	lobby.mood.result(id,game,valid,best and not previous.is_empty())
 	if best and previous.is_empty() and game.score>0:lobby.mood.rest=lobby.mood.CONTENT
 	show_impact=game.action!=null and game.time-game.action.hit_at<.06
@@ -411,12 +423,16 @@ func _notification(what):
 		else:back()
 
 func leave_round():
+	if ball_view:
+		ball_view.queue_free()
+		ball_view=null
 	game=null
 	fx.clear()
 	contacts.clear()
 	active=-1
 
 func home():
+	souvenirs.refresh(self)
 	state="lobby"
 	leave_round()
 	if portrait:
@@ -428,6 +444,9 @@ func home():
 	lobby.resize()
 
 func back():
+	if state=="souvenirs":
+		souvenirs.close(self)
+		return
 	if state=="promotion":home()
 	elif state=="locked":close_lock()
 	elif state=="play":pause()
@@ -438,7 +457,7 @@ func back():
 		elif lobby.wardrobe.inspected>=0:lobby.act("dismiss",0)
 		else:lobby.act("catalog",0)
 	elif state=="lobby" and lobby.tab==2 and lobby.preview>=0:lobby.act("cancel_preview",0)
-	elif state in ["menu","lobby"]:home()
+	elif state in ["menu","lobby","directory"]:home()
 	else:
 		state="menu"
 		leave_round()
@@ -622,6 +641,12 @@ func toggle_audio():
 	save()
 	beep()
 func click(p):
+	if state=="souvenirs":
+		souvenirs.select(self,p)
+		return
+	if state=="directory":
+		directory.select(self,p)
+		return
 	if state=="promotion":
 		if TierUI.ACTION.has_point(p):advance_reward()
 		return
@@ -662,6 +687,15 @@ func click(p):
 	if p.y>570:
 		home()
 		return
+	if state=="over" and souvenirs.summary!="":
+		if souvenirs.REPORT.has_point(p):
+			souvenirs.open(self,"over")
+			return
+		if souvenirs.PAIR.has_point(p):
+			leave_round()
+			choose(souvenirs.partner(id))
+			return
+		if p.y>=522 and not souvenirs.LIST.has_point(p):return
 	if next_cube() and Rect2(24,458,312,52).has_point(p):
 		modes[4]+=1
 		save()
@@ -723,6 +757,12 @@ func _draw():
 		lobby.paint()
 		return
 	if lobby.motion.visible:lobby.motion.leave()
+	if state=="souvenirs":
+		souvenirs.draw(self)
+		return
+	if state=="directory":
+		directory.draw(self)
+		return
 	if state=="promotion":
 		TierUI.reward(self)
 		return
@@ -809,4 +849,9 @@ func _draw():
 		button(Rect2(185,522,151,48),"목록으로",false,layout.split)
 		return
 	button(Rect2(24,458,312,52),{"ready":"시작","paused":"계속하기","over":"다시 하기"}[state],true,layout.split)
-	button(Rect2(24,522,312,48),"목록으로",false,layout.split)
+	if state=="over" and souvenirs.summary!="":
+		draw_rect(souvenirs.REPORT,PANEL)
+		DisplayUI.fit(self,souvenirs.summary+"  ›",180,432,300,14,GOLD,true)
+		button(souvenirs.PAIR,NAMES[souvenirs.partner(id)]+"  ›",false,layout.split)
+		button(souvenirs.LIST,"목록으로",false,layout.split)
+	else:button(Rect2(24,522,312,48),"목록으로",false,layout.split)

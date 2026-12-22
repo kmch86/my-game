@@ -151,8 +151,7 @@ func paint():
 	ui.draw_texture_rect(view.get_texture(),frame,false)
 	if t>=.5:ui.draw_polyline(rope_points,ui.GOLD,2.8,true)
 	for end in [[left,a],[right,b]]:
-		line(end[0],end[1],ui.GREEN,4)
-		disk(end[1],2.5,Color.WHITE)
+		Props.at(ui,Props.GRIP,(end[0]+end[1])*.5,Vector2(16,5),end[0].angle_to_point(end[1]))
 	box(30,487,300,16,ui.SOFT)
 	var center=330-300*.18/period
 	for r in [.12,.05]:

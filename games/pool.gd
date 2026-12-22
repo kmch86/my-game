@@ -128,11 +128,13 @@ func paint():
 			if not free_at(end+d):break
 			end+=d
 		dashed(pos[0],end,PAPER)
-		line(pos[0]-pull,pos[0]-d*14,SUN,4)
+		if pull.length()>14:
+			var length=pull.length()-14
+			Props.at(ui,Props.CUE,pos[0]-d*(14+length*.5),Vector2(length,5),(-d).angle())
 		bar(40,541,280,6,pull.length()/112)
 	for i in 4:
 		if taken[i]:continue
-		disk(pos[i],10,[PAPER,SUN,BLUE,CORAL][i])
+		Props.at(ui,Props.BALLS[i],pos[i],Vector2(20,20))
 		if i:label(str(i),pos[i].x,pos[i].y,12,INK)
 		if i==target:ring(pos[i],14,MINT)
 	if not aim:notice(541)

@@ -60,7 +60,9 @@ func paint():
 	label("12",C.x,C.y,17,INK)
 	var d=Vector2.from_angle(angle)
 	if hit!=null:
-		disk(hit,7,MINT)
+		var tilt=-.73 if hit.x<180 else -2.41
+		Props.at(ui,Props.DART,hit+Vector2.from_angle(tilt)*32,Vector2(64,16),tilt)
+		disk(hit,4,MINT)
 		notice(511)
 	else:
 		arrow(C+d*29,C+d*153,MINT)

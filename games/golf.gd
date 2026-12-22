@@ -86,5 +86,5 @@ func paint():
 	if aim:
 		arrow(pos,pos+pull,MINT)
 		bar(40,535,280,5,pull.length()/116,SUN)
-	disk(pos,8,PAPER)
+	Props.at(ui,Props.GOLF,pos,Vector2(16,16))
 	notice(248)

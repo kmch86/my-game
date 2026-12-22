@@ -72,6 +72,4 @@ func paint():
 	for s in [1,-1]:
 		var hand=ui.lobby.view.grip(".L" if s>0 else ".R",frame)
 		line(hand,Vector2(x+36*s,481+dip),SUN,3.)
-	box(x-38,482+dip,76,28,Color("ae7341"))
-	box(x-44,476+dip,88,7,SUN)
-	for i in 5:box(x-32+i*15,489+dip,4,17,SUN)
+	Props.at(ui,Props.BASKET,Vector2(x,493+dip),Vector2(88,34))

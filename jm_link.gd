@@ -112,6 +112,7 @@ func select_legacy(pos):
 		game.account.restore_player(legacy.data)
 		game.account.apply_grants(grants)
 		game.load_scores("user://scores.cfg")
+		game.souvenirs.refresh(game)
 		game.lobby.change(0)
 	choosing=false
 	legacy=null

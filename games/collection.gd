@@ -1,4 +1,5 @@
 extends RefCounted
+const Props=preload("res://models/prop_art.gd")
 # Local display. Selecting a locked exhibit opens the corresponding game.
 const IMAGES=preload("res://games/boards.gd").IMAGES
 const TITLES=["산과 호수","하트","로켓","고양이"]
@@ -20,7 +21,12 @@ static func frame(i,layout=null):
 			r.position.y+=i/2*layout.pad*.5
 			r.size.y+=layout.pad*.5
 	return r
+static func book_button(s):
+	return Rect2(s.menu.end.x-75,s.menu.position.y+12,75,42)
 static func select(ui,p):
+	if book_button(ui.layout).has_point(p):
+		ui.souvenirs.open(ui,"collection")
+		return
 	var s=ui.layout
 	if s.home_button().has_point(p) or Rect2(s.menu.position.x-14,s.menu.position.y,96,63).has_point(p):
 		ui.state="menu"
@@ -67,20 +73,10 @@ static func heading(ui,x,y,title,bits,total,hint):
 	ui.txt(hint,x+328,y,12,ui.MUTED,1)
 
 static func fish(ui,center,index,owned,scale):
-	var tint=[Art.TEAL,Color("83bfff"),Art.Y][index] if owned else DEEP
-	ui.draw_set_transform(center,0,Vector2.ONE*scale)
-	var body=PackedVector2Array([Vector2(-27,0),Vector2(-18,-12),Vector2(-2,-16),Vector2(10,-11),Vector2(19,-4),Vector2(32,-13),Vector2(30,0),Vector2(32,13),Vector2(19,4),Vector2(7,13),Vector2(-6,15),Vector2(-20,10)])
-	ui.draw_colored_polygon([Vector2(-10,-11),Vector2(1,-23),Vector2(12,-9)],Art.RED if owned else DEEP)
-	ui.draw_colored_polygon(body,tint)
-	body.append(body[0])
-	ui.draw_polyline(body,DEEP,2,true)
-	if owned:
-		ui.draw_circle(Vector2(-14,-3),4,Art.PAPER)
-		ui.draw_circle(Vector2(-15,-3),2.5,Art.K)
-		ui.draw_colored_polygon([Vector2(0,1),Vector2(11,-3),Vector2(8,7)],Color(Art.K,.48))
-		if index==2:Art.star(ui,Vector2(18,-21),8,Art.PAPER)
-	else:ui.txt("?",0,0,18,Color("a7dad0"),0,true)
-	ui.draw_set_transform(Vector2.ZERO)
+	var size=Vector2(62,36)*scale
+	ui.draw_texture_rect(Props.FISH[index],Rect2(center-size*.5,size),false,Color.WHITE if owned else Color("15293d"))
+	if not owned:ui.txt("?",center.x,center.y,18,Color("a7dad0"),0,true)
+	elif index==2:Art.star(ui,center+Vector2(18,-21)*scale,8,Art.PAPER)
 
 static func aquarium(ui,r,bits):
 	var x=r.position.x
@@ -138,7 +134,8 @@ static func draw(ui):
 	ui.box(127,top-16,32,32,Art.RED)
 	ui.lobby.icon(4,143,top,Art.PAPER)
 	ui.txt("수집함",168,top,21,Art.PAPER,-1,true)
-	Art.barcode(ui,s.menu.end.x-47,top-9,18,Art.Y)
+	ui.draw_rect(book_button(s),Art.Y)
+	ui.txt("기념표 ›",s.menu.end.x-37,top,14,Art.K,0,true)
 	heading(ui,t.position.x,t.position.y-22,"낚시 도감",d.fish,3,"T3 해금  ·  낚시" if ui.account.game_locked(16) else "수조를 누르면 낚시로")
 	aquarium(ui,t,d.fish)
 	heading(ui,h.x,h.y-22,"퍼즐 액자",d.gallery,4,"완성한 그림이 전시돼요")

@@ -162,24 +162,12 @@ func touch(id,p,pressed):
 		if id!=99 and not inspection.fingers.has(99):inspection.begin(id,p)
 		return
 	# Navigation stays live when the old page is fading or another tab is tapped.
-	var nav_area=game.layout.nav()
-	var next=-1
-	if game.layout.wide:
-		for i in TABS.size():
-			if game.layout.rail_button(true,i).has_point(p):next=i
-			if game.layout.rail_button(false,i).has_point(p):
-				cancel_gestures()
-				if i<4:
-					game.page=i
-					game.state="menu"
-				else:game.state="collection"
-				game.beep(510)
-				return
-	elif nav_area.has_point(p):
-		next=clampi(floori((p.x-nav_area.position.x)*TABS.size()/nav_area.size.x),0,TABS.size()-1)
+	var next=navigation_at(p)
 	if next>=0:
-		if tab!=next or (tab==2 and wardrobe.catalog) or hair.expanded:act("tab",next)
+		if tab==0:game.directory.open(game,next)
+		elif tab!=next or (tab==2 and wardrobe.catalog) or hair.expanded:act("tab",next)
 		return
+	if next==-2:return
 	if not motion.accepts_input():return
 	if tab==1 and category==5 and hair.press(id,p):return
 	if wardrobe.strip_pointer!=-1:return
@@ -233,6 +221,7 @@ func act(action,i):
 		"audio":
 			ui.muted=not ui.muted
 			ui.save()
+		"souvenirs":game.souvenirs.open(game,"lobby")
 		"games":
 			ui.state="menu"
 			zones.clear()
@@ -393,6 +382,12 @@ func icon(k,x,y,c,scale=1.0):
 			disc(Vector2.ZERO,9,GOLD)
 			ring(Vector2.ZERO,6,Color("dc8d32"),1.2)
 			line([Vector2(0,-3),Vector2(0,3)],Color("bc732b"),2)
+		10:
+			ring(Vector2.ZERO,10,c)
+			line([Vector2(-5,5),Vector2(-2,-2),Vector2(5,-5),Vector2(2,2),Vector2(-5,5)],c)
+		11:
+			for side in [-1,1]:
+				line([Vector2(0,-6),Vector2(10*side,-9),Vector2(10*side,6),Vector2(0,9),Vector2(0,-6)],c)
 		9:
 			line([Vector2(-5,0),Vector2(-1,4),Vector2(6,-4)],c,2.5)
 	ui.draw_set_transform(Vector2.ZERO)
@@ -424,6 +419,27 @@ func wallet():
 	label(account.data.coins,277,y,13,GOLD,0,true)
 	icon(6,326,y,DIM,.93)
 	hit(Rect2(306,y-23,50,48),"audio")
+func navigation_at(p):
+	if game.layout.wide:
+		for i in TABS.size():
+			if game.layout.rail_button(true,i).has_point(p):return i
+			if game.layout.rail_button(false,i).has_point(p):
+				cancel_gestures()
+				if i<4:
+					game.page=i
+					game.state="menu"
+				else:game.state="collection"
+				game.beep(510)
+				return -2
+	else:
+		var area=game.layout.nav()
+		if area.has_point(p):return clampi(floori((p.x-area.position.x)*TABS.size()/area.size.x),0,TABS.size()-1)
+	return -1
+
+func nav_weight(i):
+	if tab!=0:return motion.active_colors[i]
+	return 1. if game.state=="directory" and game.directory.section==i else 0.
+
 func side_navigation():
 	var layout=game.layout
 	var left=layout.rail_button(true,0).position.x
@@ -434,12 +450,12 @@ func side_navigation():
 	for i in TABS.size():
 		var r=layout.rail_button(true,i)
 		var y=r.get_center().y
-		var selected=motion.active_colors[i]
+		var selected=nav_weight(i)
 		var c=LIGHT.lerp(Art.K,selected)
 		panel(r,SURFACE.lerp(Art.Y,selected))
 		if selected>0:ui.box(left,y-28,3,56,Color(Art.RED,selected))
-		icon(i,left+32,y,c,1.1)
-		label(TABS[i],left+61,y,17,c,-1,true)
+		icon(game.directory.ICONS[i] if tab==0 else i,left+32,y,c,1.1)
+		label(game.directory.NAMES[i] if tab==0 else TABS[i],left+61,y,17,c,-1,true)
 		if i==4 and account.pending():disc(Vector2(r.end.x-18,y),4,game.RED)
 		r=layout.rail_button(false,i)
 		panel(r,Art.PAPER)
@@ -461,15 +477,16 @@ func nav():
 	tab_width=area.size.x/TABS.size()
 	panel(area,Palette.GUTTER)
 	ui.box(start,top,area.size.x,1,EDGE)
-	panel(Rect2(start+motion.indicator*tab_width,top,tab_width,area.size.y),Art.Y)
-	ui.box(start+motion.indicator*tab_width,top,tab_width,3,Art.RED)
+	var indicator=motion.indicator if tab!=0 else (game.directory.section if game.state=="directory" else -1)
+	if indicator>=0:
+		panel(Rect2(start+indicator*tab_width,top,tab_width,area.size.y),Art.Y)
+		ui.box(start+indicator*tab_width,top,tab_width,3,Art.RED)
 	for i in TABS.size():
 		var cell=Rect2(start+i*tab_width,top,tab_width,area.size.y)
 		var x=cell.get_center().x
-		var c=LIGHT.lerp(Art.K,motion.active_colors[i])
-		icon(i,x,top+16,c,.97)
-		label(TABS[i],x,top+36,12,c,0,true)
-		hit(cell,"tab",i)
+		var c=LIGHT.lerp(Art.K,nav_weight(i))
+		icon(game.directory.ICONS[i] if tab==0 else i,x,top+16,c,.97)
+		label(game.directory.NAMES[i] if tab==0 else TABS[i],x,top+36,12,c,0,true)
 	if account.pending()>0:disc(Vector2(area.end.x-tab_width*.5+14,top+9),3.5,ui.RED)
 func stage():
 	var frame=motion.frame(inspection.frame)
@@ -552,11 +569,13 @@ func home():
 		label(["진","미나"][i],r.get_center().x,r.get_center().y,16,INK if active else LIGHT,0,true)
 		if active:ui.box(r.position.x+8,r.position.y+14,7,7,Art.RED)
 		hit(r,"sex",i)
-	var start=Rect2(18,516+pad,324,56)
-	Art.admit(ui,start)
-	icon(5,48,544+pad,Art.PAPER,1.5)
-	label("미니게임 시작",180,543+pad,21,INK,0,true)
+	var start=Rect2(18,516+pad,177,56)
+	panel(Rect2(start.position+Vector2(0,4),start.size),Art.BRICK)
+	Art.coupon(ui,start,45,Art.RED,Art.Y,Art.K)
+	icon(5,41,544+pad,Art.PAPER,1.3)
+	label("미니게임 시작",129,543+pad,19,INK,0,true)
 	hit(start,"games")
+	game.souvenirs.lobby_stub(self)
 
 func style():
 	if hair.expanded:

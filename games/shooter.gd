@@ -139,10 +139,12 @@ func paint():
 		else:
 			if e.aim!=Vector2.ZERO and not e.shot:
 				for i in 28:line(e.p+e.aim*(i*16),e.p+e.aim*(i*16+7),ui.GOLD,1)
-			disk(e.p,e.r,[ui.RED,ui.COLORS[4],ui.GOLD][e.kind])
-			if e.r>11:txt(e.hp,e.p.x,e.p.y,14,ui.BG)
+			Props.at(ui,Props.ENEMIES[e.kind],e.p,Vector2.ONE*(2*e.r))
+			if e.r>11:
+				disk(e.p,8,ui.BG)
+				txt(e.hp,e.p.x,e.p.y,13,Color.WHITE)
 	for b in bullets:box(b.x-2,b.y-5,4,10,ui.GREEN)
 	for b in danger:disk(b[0],5,ui.RED)
 	if shield<=0 or int(shield*12)%2==0:
-		ui.draw_colored_polygon([ship+Vector2(0,-15),ship+Vector2(15,12),ship+Vector2(-15,12)],ui.GREEN)
-	disk(ship,5,Color.WHITE)
+		Props.at(ui,Props.SHIP,ship,Vector2(30,29))
+	else:disk(ship,5,Color.WHITE)

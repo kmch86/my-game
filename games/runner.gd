@@ -22,7 +22,6 @@ const PATTERNS=[
 	[[FENCE,TUNNEL,PIT,BOX],[BOX,PIT,TUNNEL,FENCE],[PIT,BOX,FENCE,TUNNEL],[TUNNEL,PIT,FENCE,BOX],[FENCE,BOX,TUNNEL,PIT]]
 ]
 
-var star_shape=PackedVector2Array()
 var foot=FLOOR_Y
 var vy=0.0
 var grounded=true
@@ -42,7 +41,6 @@ var landed_at=-1000.
 var stride_origin=0.0
 
 func setup():
-	for i in 10:star_shape.append(Vector2.UP.rotated(i*PI/5)*(10 if i%2==0 else 5))
 	hint="초록 선이 발밑에 오면 점프하세요"
 	for i in 6:coins.append(Vector2(260+i*150,401 if i%2 else 438))
 	spawn()
@@ -197,9 +195,10 @@ func paint():
 		var k=obj.kind
 		if k==PIT:box(x,FLOOR_Y,obj.width,120,ui.BG)
 		else:
-			box(x,FLOOR_Y-obj.height,obj.width,obj.height,ui.RED)
+			var texture=Props.POST if k==FENCE else Props.GATE if k==TUNNEL else Props.CRATE
+			ui.draw_texture_rect(texture,Rect2(x,FLOOR_Y-obj.height,obj.width,obj.height),false)
 			# Show the ceiling above the taller sprite at the original jump limit.
-			if k==TUNNEL:box(x-14,FLOOR_Y-227,72,61,ui.RED)
+			if k==TUNNEL:Props.at(ui,Props.GATE,Vector2(x+22,FLOOR_Y-196.5),Vector2(72,61),PI)
 		var marker=obj.mark-distance
 		var size=speed*(.065 if k==FENCE else .075)
 		box(marker-size,FLOOR_Y,2*size,6,ui.GREEN)
@@ -207,9 +206,7 @@ func paint():
 	for c in coins:
 		var x=c.x-distance
 		if x< -10 or x>370:continue
-		ui.draw_set_transform(Vector2(x,c.y))
-		ui.draw_colored_polygon(star_shape,ui.GOLD)
-	ui.draw_set_transform(Vector2.ZERO)
+		Props.at(ui,Props.STAR,Vector2(x,c.y),Vector2(20,19))
 	var view=ui.lobby.view
 	if foot<=FLOOR_Y:
 		var spread=lerpf(19,9,clampf((FLOOR_Y-foot)/112.5,0.,1.))
