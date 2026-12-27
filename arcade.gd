@@ -127,6 +127,8 @@ const COLORS=[RED,GOLD,GREEN,Color("71acff"),Color("c594ff"),Color("f7f8ff")]
 var font
 var bold
 var updater
+var exit_card
+var last_back_ms=-1000
 var is_web=OS.has_feature("web")
 var web_screen=""
 var layout=preload("res://screen_layout.gd").new()
@@ -178,6 +180,7 @@ var score_path="user://scores.cfg"
 var blocked=false
 
 func _ready():
+	get_tree().quit_on_go_back=false
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	if is_web:
 		# Browsers cannot supply OS fonts to Godot's text renderer.
@@ -236,7 +239,6 @@ func _ready():
 			window.position=usable.get_center()-window.size/2
 	window.size_changed.connect(update_display)
 	update_display()
-	get_tree().quit_on_go_back=false
 	if OS.has_feature("android") and not test:
 		updater=preload("res://android_update.gd").new()
 		add_child(updater)
@@ -276,6 +278,7 @@ func place_canvas(view,safe):
 	scale=Vector2.ONE*layout.scale
 	if state=="lobby":lobby.resize()
 	if updater and updater.visible:updater.queue_redraw()
+	if exit_card and exit_card.visible:exit_card.queue_redraw()
 	queue_redraw()
 
 func toggle_fullscreen():
@@ -443,15 +446,38 @@ func unpause():
 	state="play"
 	game.resume()
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not test:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED] and is_node_ready():
+		if exit_card:exit_card.cancel()
+		if not test:
+			lobby.cancel_gestures()
+			pause()
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:device_back()
+
+func device_back():
+	if not is_node_ready() or booting or parts.busy:return
+	# Some keyboards also report Escape for the same Android navigation gesture.
+	var now=Time.get_ticks_msec()
+	if now-last_back_ms<220:return
+	last_back_ms=now
+	if exit_card and exit_card.visible:
+		exit_card.cancel()
+		return
+	if updater and updater.visible:
+		updater.dismiss()
+		return
+	if state=="lobby":
 		lobby.cancel_gestures()
-		pause()
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
-		if updater and updater.visible:
-			updater.dismiss()
+		if lobby.tab==0:
+			if lobby.inspection.target>1.:
+				lobby.inspection.step(0,Vector2.ZERO)
+				return
+			if not exit_card:
+				exit_card=preload("res://exit_card.gd").new()
+				add_child(exit_card)
+			exit_card.show()
+			exit_card.queue_redraw()
 			return
-		if state=="lobby" and lobby.tab==0:get_tree().quit()
-		else:back()
+	back()
 
 func leave_round():
 	if ball_view:
@@ -555,6 +581,14 @@ func fetch_parts():
 		if lobby.editing_hair():lobby.hair.focus(lobby)
 
 func _input(e):
+	if e is InputEventKey and e.keycode==KEY_ESCAPE and (OS.has_feature("android") or (exit_card and exit_card.visible)):
+		if e.pressed and not e.echo:device_back()
+		get_viewport().set_input_as_handled()
+		return
+	if exit_card and exit_card.visible:
+		exit_card.handle(e)
+		get_viewport().set_input_as_handled()
+		return
 	if parts.busy:
 		# Only the retry button works until the files are here.
 		var press=(e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed)

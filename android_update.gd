@@ -55,6 +55,7 @@ static func parse_offer(raw, local_code):
 	return data
 
 func _process(_dt):
+	if game.exit_card and game.exit_card.visible: return
 	if game.state != "lobby" or game.lobby.tab != 0 or game.lobby.motion.progress < 1.: return
 	game.lobby.cancel_gestures()
 	show()
