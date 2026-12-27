@@ -103,10 +103,18 @@ async function connectNotebook(){
             send('jm-save',{data,rec});
             timer=setTimeout(()=>{if(waiting)status('확인 대기','수첩 응답이 없어요. 다시 열면 저장 기록을 비교합니다.')},11000);
         },
-        photo(png){
-            if(png.length>=2400000 || !png.startsWith('iVBORw0KGgo'))return;
+        photo(png,guard,punch,kick,win){
+            const valid=s=>typeof s==='string' && s.startsWith('iVBORw0KGgo') &&
+                s.length<=666668 && s.length/4*3-(s.endsWith('==')?2:s.endsWith('=')?1:0)<=500000;
+            if(!valid(png))return;
+            const url=s=>'data:image/png;base64,'+s;
+            const packet={png:url(png)};
+            const extra={guard,punch,kick,win};
+            if(Object.values(extra).every(valid)){
+                packet.poses=Object.entries(extra).map(([k,s])=>({k,png:url(s)}));
+            }
             byId('jm-photo').textContent='등급 카드에 캐릭터를 전송했어요.';
-            send('jm-character',{png:'data:image/png;base64,'+png});
+            send('jm-character',packet);
         },
         problem(msg){clearTimeout(timer);waiting=false;status('저장 확인',msg)},
         stop(msg){fail(msg)}

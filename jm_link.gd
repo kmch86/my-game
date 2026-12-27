@@ -178,40 +178,77 @@ func request_photo():
 	shot_revision+=1
 	if not capturing:capture()
 
+# Reuse one orthographic viewport for the whole set. Only the photo rig moves.
+const STICKERS=["base","guard","punch","kick","win"]
+
+func ankle_x(view):
+	var rig=view.skeleton
+	return (rig.global_transform*rig.get_bone_global_pose(view.motion.bones["Foot.L"]).origin).x
+
+func pose_photo(view,key,anchor_x):
+	var act=view.performance
+	var yaw=0.
+	view.expression.reset()
+	match key:
+		"base":act.perform(&"Idle_Shift",0.)
+		"guard":
+			act.perform(&"Punch_R",act.marker(&"Punch_R","guard"),view.expression)
+			yaw=23.
+		"punch":
+			act.perform(&"Punch_R",act.marker(&"Punch_R","impact_R"),view.expression)
+			yaw=43.
+		"kick":
+			# Extend the football follow-through into a front kick for the sticker.
+			act.perform(&"Kick_Shoot",act.marker(&"Kick_Shoot","follow"),view.expression)
+			view.motion.aim("Thigh.R",-1.58)
+			view.motion.aim("Shin.R",-1.35)
+			view.motion.aim("Foot.R",-1.30)
+			act.perform(&"Punch_R",0.,null,1.,true)
+			yaw=48.
+		"win":
+			act.perform(&"Win",act.marker(&"Win","hold"),view.expression)
+	view.model.rotation=Vector3(0,deg_to_rad(yaw),0)
+	view.model.position=Vector3.ZERO
+	if key!="base":view.model.position.x=anchor_x-ankle_x(view)
+	view.model.position.y=-view.motion.floor_height()
+
 func capture():
 	capturing=true
 	while active and is_instance_valid(game):
 		var token=shot_revision
 		await get_tree().create_timer(.16).timeout
-		if token!=shot_revision:continue
-		if not is_instance_valid(game):break
-		# Wait for the character files (web) before posing for the photo.
-		if not game.parts.missing(game.account).is_empty():continue
-		# The lobby may be rotated, zoomed in or previewing an unowned item.
-		# Use only the committed outfit and a neutral, deterministic pose.
-		var camera=Preview.new()
-		add_child(camera)
-		camera.setup()
+		if not active or not is_instance_valid(game):break
+		if token!=shot_revision or not game.parts.missing(game.account).is_empty():continue
+		var view=Preview.new()
+		add_child(view)
+		view.setup()
 		var p=game.account
-		camera.dress_profile(p,p.worn(),Vector2i(480,640))
-		camera.performance.perform(&"Idle_Shift",0.)
-		camera.model.rotation=Vector3.ZERO
-		camera.model.position=Vector3.ZERO
-		camera.model.position.y=-camera.motion.floor_height()
-		camera.camera.size=2.12 if p.data.sex==0 else 2.02
-		camera.camera.position=Vector3(0,camera.camera.size*.45,6)
-		# Dynamic hair weights and custom skins are uploaded on the first
-		# draw. Render the settled pose before reading the transparent frame.
-		for i in 3:
-			camera.sync_items(1./60.)
-			await RenderingServer.frame_post_draw
-		var image=camera.get_texture().get_image()
-		camera.queue_free()
+		view.dress_profile(p,p.worn(),Vector2i(480,640))
+		view.camera.size=2.12 if p.data.sex==0 else 2.02
+		view.camera.position=Vector3(0,view.camera.size*.45,6)
+		var frames=[]
+		var anchor_x=0.
+		for key in STICKERS:
+			pose_photo(view,key,anchor_x)
+			if key=="base":anchor_x=ankle_x(view)
+			for i in (3 if key=="base" else 2):
+				view.sync_items(1./60.)
+				await RenderingServer.frame_post_draw
+				if token!=shot_revision or not active:break
+			if token!=shot_revision or not active:break
+			var image=view.get_texture().get_image()
+			if not image or image.is_empty() or image.get_used_rect().size.y<100:break
+			var png=image.save_png_to_buffer()
+			if png.is_empty() or png.size()>500000:break
+			frames.append(Marshalls.raw_to_base64(png))
+		view.queue_free()
+		if not active or not is_instance_valid(game):break
 		if token!=shot_revision:continue
-		if not image or image.is_empty() or image.get_used_rect().size.y<100:
+		if frames.size()==STICKERS.size():
+			bridge.photo(frames[0],frames[1],frames[2],frames[3],frames[4])
+		elif not frames.is_empty():
+			bridge.photo(frames[0])
+		else:
 			bridge.problem("캐릭터를 찍지 못했어요. 수첩을 다시 열어 주세요.")
-			break
-		var png=image.save_png_to_buffer()
-		if png.size()>0 and png.size()<1800000:bridge.photo(Marshalls.raw_to_base64(png))
 		break
 	capturing=false

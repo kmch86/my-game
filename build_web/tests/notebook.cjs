@@ -74,9 +74,16 @@ async function load(id,profile=sample,address=host,expected='1'){
  if(expected==='1')await wait(550)
 }
 function image(m,file){
- const b=Buffer.from(m.png.split(',')[1],'base64');
- assert(b.length<1800000);assert.equal(b.readUInt32BE(16),480);assert.equal(b.readUInt32BE(20),640);assert.equal(b[25],6);
- fs.writeFileSync(path.join(dir,file+'.png'),b);
+ assert.equal(m.v,1);
+ assert.deepEqual(m.poses.map(p=>p.k),['guard','punch','kick','win']);
+ const shots=[{k:'base',png:m.png},...m.poses];
+ assert.equal(new Set(shots.map(p=>p.png)).size,5);
+ for(const {k,png} of shots){
+  assert.match(png,/^data:image\/png;base64,iVBORw0KGgo/);
+  const b=Buffer.from(png.split(',')[1],'base64');
+  assert(b.length<=500000);assert.equal(b.readUInt32BE(16),480);assert.equal(b.readUInt32BE(20),640);assert.equal(b[25],6);
+  fs.writeFileSync(path.join(dir,file+(k==='base'?'':'-'+k)+'.png'),b);
+ }
 }
 async function checkTiers(){
  await device();
